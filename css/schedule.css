@@ -3183,21 +3183,92 @@
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
-    width: 281mm !important;
+    width: 100% !important;
+    height: 194mm !important;
     margin: 0 !important;
     padding: 0 !important;
+    box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
   }
 
   #officialPrintDoc .official-print-wrapper {
     width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #officialPrintDoc .official-print-title-row {
+    margin-bottom: 6px !important;
+    padding-bottom: 5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #officialPrintDoc .official-print-title-row .opt-main {
+    font-size: 16px !important;
+  }
+
+  #officialPrintDoc .official-print-title-row .opt-sub,
+  #officialPrintDoc .official-print-title-row .opt-right {
+    font-size: 13px !important;
+  }
+
+  #officialPrintDoc .official-subj-table {
+    font-size: 11px !important;
+    margin-bottom: 8px !important;
+    flex-shrink: 0 !important;
   }
 
   #officialPrintDoc .official-subj-table th,
-  #officialPrintDoc .official-subj-table td,
+  #officialPrintDoc .official-subj-table td {
+    border: 1px solid #000000 !important;
+    padding: 4px 6px !important;
+    line-height: 1.3 !important;
+  }
+
+  #officialPrintDoc .official-grid-table {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
   #officialPrintDoc .official-grid-table th,
   #officialPrintDoc .official-grid-table td {
     border: 1px solid #000000 !important;
+  }
+
+  #officialPrintDoc .official-grid-table tr.grid-time-header th {
+    padding: 5px 2px !important;
+    font-size: 10.5px !important;
+  }
+
+  #officialPrintDoc .official-grid-table tr.grid-period-header th {
+    padding: 4px 2px !important;
+    font-size: 11px !important;
+  }
+
+  #officialPrintDoc .official-grid-table tbody tr {
+    height: 20mm !important;
+  }
+
+  #officialPrintDoc .official-grid-table td.day-name-cell {
+    font-size: 12.5px !important;
+  }
+
+  #officialPrintDoc .official-grid-table .v-text-wrapper {
+    font-size: 12px !important;
+    letter-spacing: 3.5px !important;
+  }
+
+  #officialPrintDoc .official-grid-table .osc-code {
+    font-size: 11.5px !important;
+    margin-bottom: 2px !important;
+  }
+
+  #officialPrintDoc .official-grid-table .osc-room,
+  #officialPrintDoc .official-grid-table .osc-person {
+    font-size: 9.8px !important;
+    line-height: 1.25 !important;
   }
 }
