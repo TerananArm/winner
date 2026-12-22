@@ -54,12 +54,20 @@ const SCHED = (() => {
             const fixed = parseThaiPolicyDeterministic(raw);
             return { ...fixed, id: row.policy_id, enabled: row.enabled !== false };
           }
+          let parsedPeriods = [];
+          try {
+            parsedPeriods = Array.isArray(row.periods)
+              ? row.periods
+              : (typeof row.periods === 'string' ? JSON.parse(row.periods || '[]') : []);
+          } catch (pe) {
+            parsedPeriods = [];
+          }
           return {
             id: row.policy_id,
             rawText: raw,
             type: row.rule_type,
             day: row.day || 'ทั้งหมด',
-            periods: Array.isArray(row.periods) ? row.periods : (typeof row.periods === 'string' ? JSON.parse(row.periods || '[]') : []),
+            periods: parsedPeriods,
             subjectScope: row.subject_scope || 'all',
             maxConsecutive: row.max_consecutive || 4,
             summary: row.summary || raw,
@@ -8290,14 +8298,85 @@ const SCHED = (() => {
   // ── 6. AI Natural-Language Policy Compiler Modal & Live Verification ──
   let _lastCompiledPolicy = null;
 
+  function normalizePolicyDay(dayStr) {
+    const d = String(dayStr || '').trim();
+    if (/จันทร์/.test(d)) return 'วันจันทร์';
+    if (/อังคาร/.test(d)) return 'วันอังคาร';
+    if (/พุธ/.test(d)) return 'วันพุธ';
+    if (/พฤหัส/.test(d)) return 'วันพฤหัสบดี';
+    if (/ศุกร์/.test(d)) return 'วันศุกร์';
+    return 'ทั้งหมด';
+  }
+
+  function validateCompiledPolicy(pol, rawText) {
+    if (!pol || typeof pol !== 'object') return null;
+    const clean = String(rawText || '').trim();
+    const hasNegation = /ห้าม|งด|ไม่ให้|ไม่เอา|หลีกเลี่ยง|อย่า|ปิด|หยุด|ยกเลิก/.test(clean);
+    const hasConsec = /ติดกัน|ต่อเนื่อง|รวด/.test(clean);
+
+    if (pol.type === 'ban_slot') {
+      if (!hasNegation) return null; // Never allow LLM to turn a non-ban request into ban_slot
+      const periods = (Array.isArray(pol.periods) ? pol.periods : [])
+        .map(n => parseInt(n, 10))
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= 10);
+      if (periods.length === 0) return null;
+      const scope = ['all', 'lab', 'theory'].includes(pol.subjectScope) ? pol.subjectScope : 'all';
+      return {
+        ...pol,
+        day: normalizePolicyDay(pol.day),
+        periods: [...new Set(periods)].sort((a, b) => a - b),
+        subjectScope: scope
+      };
+    }
+
+    if (pol.type === 'max_consecutive_teacher') {
+      const limit = parseInt(pol.maxConsecutive, 10);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 8) return null;
+      return { ...pol, maxConsecutive: limit };
+    }
+
+    if (pol.type === 'prefer_morning') {
+      if (hasNegation) return null;
+      return { ...pol, subjectScope: 'theory' };
+    }
+
+    if (pol.type === 'allow_evening') {
+      if (hasNegation) return null;
+      return { ...pol, periods: [9, 10] };
+    }
+
+    return null;
+  }
+
   function parseThaiPolicyDeterministic(rawText) {
     const text = String(rawText || '').trim();
+    if (!text || text.length < 4) {
+      return {
+        unsupported: true,
+        reason: 'กรุณาพิมพ์เงื่อนไขให้ชัดเจนขึ้น เช่น "วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ", "ห้ามครูสอนติดกันเกิน 4 คาบ", หรือ "อนุญาตให้เรียนช่วงเย็น คาบ 9-10"'
+      };
+    }
     const id = 'pol_' + Date.now();
+    const hasNegation = /ห้าม|งด|ไม่ให้|ไม่เอา|หลีกเลี่ยง|อย่า|ปิด|หยุด/.test(text);
+
+    // 0. Unsupported structural requests (Lunch break / Weekend / Unknown)
+    if (/เสาร์|อาทิตย์|วันหยุดสุดสัปดาห์/.test(text)) {
+      return {
+        unsupported: true,
+        reason: 'ระบบตารางเรียนมาตรฐานรองรับเฉพาะวันจันทร์–วันศุกร์ครับ (ไม่มีวันเสาร์–อาทิตย์)'
+      };
+    }
+    if (/เที่ยง|พักกลางวัน|12:00/.test(text) && !hasNegation) {
+      return {
+        unsupported: true,
+        reason: 'ช่วง 12:00–13:00 น. ถูกล็อกเป็นคอลัมน์ "พัก" ตามมาตรฐานตารางเรียน (ไม่มีเลขคาบ) จึงจัดวิชาลงเวลาพักเที่ยงไม่ได้ครับ — ลองพิมพ์ว่า "อนุญาตให้เรียนช่วงเย็น คาบ 9-10" แทนได้ครับ'
+      };
+    }
 
     // 1. Max consecutive periods for teacher: "ห้ามครูสอนติดกันเกิน N คาบ"
-    const consecMatch = text.match(/(?:ติดกัน|ต่อเนื่อง).*?(?:เกิน|มากกว่า)\s*(\d+)/i);
-    if (consecMatch || (/ครู/.test(text) && /ติดกัน|ต่อเนื่อง/.test(text))) {
-      const limit = consecMatch ? Math.max(1, parseInt(consecMatch[1], 10)) : 4;
+    const consecMatch = text.match(/(?:ติดกัน|ต่อเนื่อง|รวด).*?(?:เกิน|มากกว่า)\s*(\d+)/i);
+    if (consecMatch || (/ครู|อาจารย์/.test(text) && /ติดกัน|ต่อเนื่อง|รวด/.test(text))) {
+      const limit = consecMatch ? Math.min(8, Math.max(1, parseInt(consecMatch[1], 10))) : 4;
       return {
         id,
         rawText: text,
@@ -8309,8 +8388,8 @@ const SCHED = (() => {
       };
     }
 
-    // 2B. Allow evening slots (คาบ 9-10 / 17:00-19:00)
-    if (/(อนุญาต|เปิด|ให้|เพิ่ม).*?(คาบ\s*9|คาบ\s*10|เย็น|ค่ำ|17:00|18:00)/i.test(text) && !/ห้าม|งด/.test(text)) {
+    // 2. Allow evening slots (คาบ 9-10 / 17:00-19:00)
+    if (/(อนุญาต|เปิด|ให้|เพิ่ม|ขยาย).*?(คาบ\s*9|คาบ\s*10|เย็น|ค่ำ|17:00|18:00|19:00)/i.test(text) && !hasNegation) {
       return {
         id,
         rawText: text,
@@ -8322,15 +8401,8 @@ const SCHED = (() => {
       };
     }
 
-    // 2C. Reject lunch-period scheduling clearly because table structure locks 12:00-13:00 as a single break column
-    if (/เที่ยง|พักกลางวัน|12:00/.test(text) && !/ห้าม|งด/.test(text)) {
-      return {
-        unsupported: true,
-        reason: 'ช่วง 12:00–13:00 น. ถูกล็อกเป็นคอลัมน์ "พัก" ตามมาตรฐานตารางเรียน (ไม่มีเลขคาบ) จึงไม่สามารถจัดวิชาลงเวลาพักเที่ยงได้ครับ — ลองเปลี่ยนเป็น "อนุญาตให้เรียนช่วงเย็น คาบ 9-10" แทนได้ครับ'
-      };
-    }
-    // 2. Prefer morning for theory / general: "วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก"
-    if (/เช้าเป็นหลัก|เน้นช่วงเช้า|ทฤษฎี.*เช้า|เช้า.*ทฤษฎี/i.test(text) && !/ห้าม/.test(text)) {
+    // 3. Prefer morning for theory / general: "วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก"
+    if (/เช้าเป็นหลัก|เน้นช่วงเช้า|ทฤษฎี.*เช้า|เช้า.*ทฤษฎี/i.test(text) && !hasNegation) {
       return {
         id,
         rawText: text,
@@ -8342,22 +8414,39 @@ const SCHED = (() => {
       };
     }
 
-    // 3. Ban slot rule: "วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ" / "ห้ามจัดเรียนวันพุธคาบ 8"
-    let day = 'ทั้งหมด';
-    if (/จันทร์/.test(text)) day = 'วันจันทร์';
-    else if (/อังคาร/.test(text)) day = 'วันอังคาร';
-    else if (/พุธ/.test(text)) day = 'วันพุธ';
-    else if (/พฤหัส/.test(text)) day = 'วันพฤหัสบดี';
-    else if (/ศุกร์/.test(text)) day = 'วันศุกร์';
+    // 4. Ban slot rule (requires explicit negation so random text never becomes a ban rule!)
+    if (!hasNegation) {
+      return {
+        unsupported: true,
+        reason: 'ยังไม่เข้าใจเงื่อนไขนี้ครับ — รองรับ 4 รูปแบบหลัก: (1) ห้ามจัดเรียนวัน/ช่วง/คาบ เช่น "วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ", (2) "ห้ามครูสอนติดกันเกิน 4 คาบ", (3) "วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก", (4) "อนุญาตให้เรียนช่วงเย็น คาบ 9-10"'
+      };
+    }
 
-    let periods = [1, 2, 3, 4, 5, 6, 7, 8];
+    const day = normalizePolicyDay(text);
+
+    // Support period ranges ("คาบ 1-4" or "คาบ 5 ถึง 8") as well as individual periods ("คาบ 8")
+    const rangeMatch = text.match(/คาบ(?:ที่)?\s*(\d+)\s*(?:-|ถึง|–)\s*(\d+)/);
     const pNums = [...text.matchAll(/คาบ(?:ที่)?\s*(\d+)/g)].map(m => parseInt(m[1], 10)).filter(n => n >= 1 && n <= 10);
-    if (pNums.length > 0) {
+    let periods = [];
+    if (rangeMatch) {
+      const a = Math.max(1, Math.min(10, parseInt(rangeMatch[1], 10)));
+      const b = Math.max(1, Math.min(10, parseInt(rangeMatch[2], 10)));
+      for (let p = Math.min(a, b); p <= Math.max(a, b); p++) periods.push(p);
+    } else if (pNums.length > 0) {
       periods = [...new Set(pNums)];
     } else if (/เช้า/.test(text)) {
       periods = [1, 2, 3, 4];
     } else if (/บ่าย/.test(text)) {
       periods = [5, 6, 7, 8];
+    } else if (/เย็น|ค่ำ|17:00|18:00/.test(text)) {
+      periods = [9, 10];
+    } else if (day !== 'ทั้งหมด' || /ทั้งวัน|ทุกคาบ/.test(text)) {
+      periods = [1, 2, 3, 4, 5, 6, 7, 8];
+    } else {
+      return {
+        unsupported: true,
+        reason: 'กรุณาระบุวันหรือช่วงเวลาที่ต้องการห้ามด้วยครับ เช่น "วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ" หรือ "ห้ามจัดเรียนคาบ 8"'
+      };
     }
 
     let subjectScope = 'all';
@@ -8365,7 +8454,9 @@ const SCHED = (() => {
     else if (/ทฤษฎี|บรรยาย/i.test(text)) subjectScope = 'theory';
 
     const scopeLabel = subjectScope === 'lab' ? 'วิชาปฏิบัติ' : (subjectScope === 'theory' ? 'วิชาทฤษฎี' : 'ทุกรายวิชา');
-    const periodLabel = pNums.length > 0 ? `คาบ ${periods.join(',')}` : (/เช้า/.test(text) ? 'ช่วงเช้า (1–4)' : (/บ่าย/.test(text) ? 'ช่วงบ่าย (5–8)' : 'ทั้งวัน'));
+    const periodLabel = (rangeMatch || pNums.length > 0)
+      ? `คาบ ${periods.join(',')}`
+      : (/เช้า/.test(text) ? 'ช่วงเช้า (1–4)' : (/บ่าย/.test(text) ? 'ช่วงบ่าย (5–8)' : (/เย็น|ค่ำ/.test(text) ? 'ช่วงเย็น (9–10)' : 'ทั้งวัน')));
 
     return {
       id,
@@ -8384,17 +8475,18 @@ const SCHED = (() => {
     const clean = String(rawText || '').trim();
     if (!clean) return null;
 
-    // Pre-check unsupported lunch-break request before calling LLM
-    if (/เที่ยง|พักกลางวัน|12:00/.test(clean) && !/ห้าม|งด/.test(clean)) {
-      return parseThaiPolicyDeterministic(clean);
+    // Pre-check unsupported requests before calling LLM
+    const detPre = parseThaiPolicyDeterministic(clean);
+    if (detPre && detPre.unsupported) {
+      return detPre;
     }
 
-    // Try LLM structured compilation first when AI_COPILOT is available, fallback to deterministic parser
+    // Try LLM structured compilation first when AI_COPILOT is available, then strictly validate
     if (typeof window !== 'undefined' && window.AI_COPILOT && typeof window.AI_COPILOT.callSelectedLLM === 'function') {
       try {
         const prompt = `แปลงกฎการจัดตารางสอนภาษาไทยต่อไปนี้เป็น JSON บรรทัดเดียวเท่านั้น (ห้ามมีคำอธิบายเพิ่ม):
 รูปแบบที่รองรับ:
-1) {"type":"ban_slot","day":"วันจันทร์|วันอังคาร|วันพุธ|วันพฤหัสบดี|วันศุกร์|ทั้งหมด","periods":[1,2,3,4],"subjectScope":"all|lab|theory","summary":"สรุปสั้นๆ"} (periods ต้องไม่ว่าง!)
+1) {"type":"ban_slot","day":"วันจันทร์|วันอังคาร|วันพุธ|วันพฤหัสบดี|วันศุกร์|ทั้งหมด","periods":[1,2,3,4],"subjectScope":"all|lab|theory","summary":"สรุปสั้นๆ"} (ใช้เฉพาะคำสั่งห้าม/งด และ periods ต้องไม่ว่าง)
 2) {"type":"max_consecutive_teacher","maxConsecutive":4,"summary":"สรุปสั้นๆ"}
 3) {"type":"prefer_morning","subjectScope":"theory","summary":"สรุปสั้นๆ"}
 4) {"type":"allow_evening","periods":[9,10],"summary":"สรุปสั้นๆ"}
@@ -8409,18 +8501,14 @@ const SCHED = (() => {
           const jsonMatch = llmRes.content.match(/\{[\s\S]*\}/);
           if (jsonMatch) {
             const parsed = JSON.parse(jsonMatch[0]);
-            const isBanSentence = /ห้าม|งด|ไม่ให้|ไม่เอา|หลีกเลี่ยง/.test(clean) && !/ติดกัน|ต่อเนื่อง/.test(clean);
-            const invalidPrefer = isBanSentence && parsed && parsed.type === 'prefer_morning';
-            const emptyBan = parsed && parsed.type === 'ban_slot' && (!Array.isArray(parsed.periods) || parsed.periods.length === 0);
-            if (!invalidPrefer && !emptyBan && parsed && ['ban_slot', 'max_consecutive_teacher', 'prefer_morning', 'allow_evening'].includes(parsed.type)) {
-              return {
-                id: 'pol_' + Date.now(),
-                rawText: clean,
-                ...parsed,
-                enabled: true,
-                compiledBy: `${llmRes.provider === 'gemini' ? 'Gemini' : 'Groq'} (${llmRes.model})`
-              };
-            }
+            const validated = validateCompiledPolicy({
+              id: 'pol_' + Date.now(),
+              rawText: clean,
+              ...parsed,
+              enabled: true,
+              compiledBy: `${llmRes.provider === 'gemini' ? 'Gemini' : 'Groq'} (${llmRes.model})`
+            }, clean);
+            if (validated) return validated;
           }
         }
       } catch (e) {
@@ -8428,7 +8516,7 @@ const SCHED = (() => {
       }
     }
 
-    return parseThaiPolicyDeterministic(clean);
+    return detPre;
   }
 
   function countPolicyHits(policy, schedList, subjectsList) {
