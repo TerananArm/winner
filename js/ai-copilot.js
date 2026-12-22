@@ -696,7 +696,21 @@ const AI_COPILOT = (() => {
           </div>
         </div>
 
-        <!-- Model Selector Bar -->
+        <!-- Messages Area -->
+        <div class="ai-copilot-body" id="aiCopilotMessages"></div>
+
+        <!-- Quick Action Chips -->
+        <div class="copilot-chips-wrap">
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')"><i class="fas fa-bolt"></i> จัดตารางสอนให้หน่อย</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')"><i class="fas fa-flask"></i> ทดลอง What-If ครูลา</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')"><i class="fas fa-fire"></i> Heatmap ห้อง/ครู</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('หาครูสอนแทน')"><i class="fas fa-chalkboard-user"></i> หาครูสอนแทน</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')"><i class="fas fa-magnifying-glass"></i> ตรวจสอบข้อขัดแย้ง & วิธีแก้</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')"><i class="fas fa-chart-column"></i> วิเคราะห์ตารางสอน</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('พิมพ์ตารางสอน')"><i class="fas fa-print"></i> พิมพ์ตาราง</div>
+        </div>
+
+        <!-- Model Selector Bar (attached to input area) -->
         <div class="ai-copilot-model-bar">
           <label for="aiCopilotModelSelect"><i class="fas fa-microchip"></i> โมเดล AI:</label>
           <select id="aiCopilotModelSelect" class="ai-copilot-model-select" onchange="AI_COPILOT.onModelChange(this.value)">
@@ -717,20 +731,6 @@ const AI_COPILOT = (() => {
             <div class="ai-usage-main" id="aiUsageSummaryText">ยังไม่มียอดใช้งานวันนี้</div>
             <div class="ai-usage-sub" id="aiUsageSubText">อิงข้อมูลจริงจาก API Response</div>
           </div>
-        </div>
-
-        <!-- Messages Area -->
-        <div class="ai-copilot-body" id="aiCopilotMessages"></div>
-
-        <!-- Quick Action Chips -->
-        <div class="copilot-chips-wrap">
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')"><i class="fas fa-bolt"></i> จัดตารางสอนให้หน่อย</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')"><i class="fas fa-flask"></i> ทดลอง What-If ครูลา</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')"><i class="fas fa-fire"></i> Heatmap ห้อง/ครู</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('หาครูสอนแทน')"><i class="fas fa-chalkboard-user"></i> หาครูสอนแทน</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')"><i class="fas fa-magnifying-glass"></i> ตรวจสอบข้อขัดแย้ง & วิธีแก้</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')"><i class="fas fa-chart-column"></i> วิเคราะห์ตารางสอน</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('พิมพ์ตารางสอน')"><i class="fas fa-print"></i> พิมพ์ตาราง</div>
         </div>
 
         <!-- Input Footer -->
