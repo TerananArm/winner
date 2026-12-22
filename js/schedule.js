@@ -6041,9 +6041,15 @@ const SCHED = (() => {
 
   async function runLiveBenchmark() {
     const btn = document.getElementById('btnRunLiveBench');
+    const benchSkeleton = document.getElementById('benchSkeletonWrap');
+    const benchResults = document.getElementById('benchResultsWrap');
+    const benchSkelStatus = document.getElementById('benchSkeletonStatus');
+    if (benchResults) benchResults.classList.add('hidden');
+    if (benchSkeleton) benchSkeleton.classList.remove('hidden');
+    if (benchSkelStatus) benchSkelStatus.textContent = 'กำลังดึงข้อมูลจริงจาก Supabase และเตรียมรัน 3 อัลกอริทึม...';
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<div class="spinner" style="width:12px;height:12px;border-width:2px;display:inline-block;vertical-align:middle;margin-right:6px;"></div> กำลังรัน Benchmark บนข้อมูลจริง...';
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังประมวลผล...';
     }
 
     await new Promise(r => setTimeout(r, 30));
@@ -6054,6 +6060,7 @@ const SCHED = (() => {
       populateWhatIfDropdowns();
 
       if (_groups.length === 0 || _teachers.length === 0 || _rooms.length === 0 || _registrations.length === 0) {
+        if (benchSkeleton) benchSkeleton.classList.add('hidden');
         showToast('warning', 'ข้อมูลจริงไม่เพียงพอ', 'กรุณาตรวจสอบข้อมูลกลุ่มเรียน อาจารย์ ห้องเรียน และการลงทะเบียนใน Supabase');
         return;
       }
@@ -6064,7 +6071,11 @@ const SCHED = (() => {
       const ctx = cloneBenchmarkContext();
 
       const runs = [];
-      for (const s of seeds) {
+      for (let idx = 0; idx < seeds.length; idx++) {
+        const s = seeds[idx];
+        if (benchSkelStatus) {
+          benchSkelStatus.textContent = `กำลังรัน Seed ${s} (รอบที่ ${idx + 1}/${seeds.length}) บนข้อมูลจริง...`;
+        }
         for (const mode of ['random', 'greedy', 'hybrid']) {
           runs.push(solveScheduleInMemory(ctx, mode, s));
         }
@@ -6151,9 +6162,11 @@ const SCHED = (() => {
       };
 
       renderBenchmarkResults(_lastBenchmarkReport);
+      if (benchSkeleton) benchSkeleton.classList.add('hidden');
       showToast('success', 'Benchmark ข้อมูลจริงเสร็จสิ้น',
         `ทดสอบ ${runCount} Seeds (${seeds[0]}–${seeds[seeds.length - 1]}) • Hybrid AI: ${summary.hybrid.hardConf.mean.toFixed(1)} hard conflict / ${summary.hybrid.time.mean.toFixed(1)} ms`);
     } catch (err) {
+      if (benchSkeleton) benchSkeleton.classList.add('hidden');
       console.error('Benchmark failed:', err);
       showToast('error', 'รัน Benchmark ไม่สำเร็จ', err.message || 'เกิดข้อผิดพลาดในการประมวลผล');
     } finally {
@@ -6329,7 +6342,17 @@ const SCHED = (() => {
     if (!resultEl) return;
 
     resultEl.classList.remove('hidden');
-    resultEl.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-secondary);"><div class="spinner" style="width:20px;height:20px;border-width:2px;display:inline-block;vertical-align:middle;margin-right:8px;"></div> กำลังทดสอบบนสำเนาข้อมูลจริงในหน่วยความจำ (ไม่แก้ DB)...</div>';
+    resultEl.innerHTML = `
+      <div class="skeleton-status-label">
+        <span class="skeleton-pulse-dot"></span>
+        <span>กำลังจำลองเคส What-If บนสำเนาข้อมูลจริงในหน่วยความจำ (ไม่แก้ DB)...</span>
+      </div>
+      <div class="skeleton-cards-grid">
+        <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:18px;width:60%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:18px;width:55%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:18px;width:65%;"></div></div>
+      </div>
+    `;
     await new Promise(r => setTimeout(r, 25));
 
     try {

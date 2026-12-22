@@ -795,15 +795,41 @@
       </div>
 
       <div style="margin: 16px 0; max-height: 520px; overflow-y: auto; padding-right: 4px;" id="llmModalContent">
-        <!-- Live Loading Spinner -->
-        <div id="llmLoadingState" style="text-align:center; padding:40px 20px;">
-          <div class="spinner"
-            style="width:36px; height:36px; border-width:3px; margin:0 auto 16px; border-color:rgba(192,132,252,0.2); border-top-color:#c084fc;">
+        <!-- Live Skeleton Loading State -->
+        <div id="llmLoadingState" style="padding:12px 4px;">
+          <div class="skeleton-status-label">
+            <span class="skeleton-pulse-dot"></span>
+            <span>กำลังรวบรวมข้อมูลโครงสร้างตารางและรัน LLM Analysis Agent...</span>
           </div>
-          <div style="font-weight:700; color:#e2e8f0; font-size:14px;">กำลังรวบรวมข้อมูลโครงสร้างตารางและรัน LLM
-            Analysis Agent...</div>
-          <div style="font-size:12px; color:#94a3b8; margin-top:6px;">วิเคราะห์ Zero-Collision, Strict Room Matching,
-            ภาระงานครู และความต่อเนื่องของคาบเรียน</div>
+          <div class="skeleton-cards-grid" style="margin-bottom:14px;">
+            <div class="skeleton-card">
+              <div class="skeleton-line sm"></div>
+              <div class="skeleton-line" style="height:22px; width:60%;"></div>
+              <div class="skeleton-line md"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="skeleton-line sm"></div>
+              <div class="skeleton-line" style="height:22px; width:55%;"></div>
+              <div class="skeleton-line md"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="skeleton-line sm"></div>
+              <div class="skeleton-line" style="height:22px; width:50%;"></div>
+              <div class="skeleton-line md"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="skeleton-line sm"></div>
+              <div class="skeleton-line" style="height:22px; width:65%;"></div>
+              <div class="skeleton-line md"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-line md" style="height:14px;"></div>
+            <div class="skeleton-line lg"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line" style="width:82%;"></div>
+            <div class="skeleton-line" style="width:66%;"></div>
+          </div>
         </div>
 
         <!-- Rendered Report -->
@@ -1114,6 +1140,27 @@
           <button type="button" class="btn btn-ghost btn-sm" id="btnBenchExportJson" disabled onclick="SCHED.exportBenchmarkJSON()">
             <i class="fas fa-file-code"></i> Export JSON
           </button>
+        </div>
+
+        <div id="benchSkeletonWrap" class="hidden" style="margin-bottom:12px;">
+          <div class="skeleton-status-label">
+            <span class="skeleton-pulse-dot"></span>
+            <span id="benchSkeletonStatus">กำลังดึงข้อมูลจริงจาก Supabase และรัน Benchmark 3 อัลกอริทึม...</span>
+          </div>
+          <div class="skeleton-cards-grid" style="margin-bottom:12px;">
+            <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:20px;width:55%;"></div><div class="skeleton-line md"></div></div>
+            <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:20px;width:55%;"></div><div class="skeleton-line md"></div></div>
+            <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:20px;width:55%;"></div><div class="skeleton-line md"></div></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-stack">
+              <div class="skeleton-line lg"></div>
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line" style="width:88%;"></div>
+              <div class="skeleton-line" style="width:95%;"></div>
+              <div class="skeleton-line" style="width:76%;"></div>
+            </div>
+          </div>
         </div>
 
         <div id="benchResultsWrap" class="hidden">

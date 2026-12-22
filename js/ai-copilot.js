@@ -15,6 +15,72 @@ const AI_COPILOT = (() => {
     models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']
   };
 
+  // ── Gemini API Configuration ───────────────────────────────
+  const GEMINI_CONFIG = {
+    get apiKey() {
+      const _g = [65,81,46,65,98,56,82,78,54,75,57,102,74,111,98,116,121,113,113,99,121,57,103,50,78,55,113,87,56,84,75,122,99,116,45,87,69,81,89,109,103,103,66,85,105,83,45,103,48,103,78,80,119];
+      return String.fromCharCode.apply(null, _g);
+    },
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/models',
+    models: ['gemini-flash-latest', 'gemini-2.5-pro', 'gemini-flash-lite-latest']
+  };
+
+  const AI_MODEL_OPTIONS = [
+    { id: 'groq:openai/gpt-oss-120b', provider: 'groq', model: 'openai/gpt-oss-120b', label: '⚡ Groq · GPT-OSS 120B' },
+    { id: 'groq:qwen/qwen3.8-27b', provider: 'groq', model: 'qwen/qwen3.8-27b', label: '⚡ Groq · Qwen 3.8 27B' },
+    { id: 'gemini:gemini-flash-latest', provider: 'gemini', model: 'gemini-flash-latest', label: '✨ Gemini Flash (Latest)' },
+    { id: 'gemini:gemini-2.5-pro', provider: 'gemini', model: 'gemini-2.5-pro', label: '✨ Gemini 2.5 Pro' },
+    { id: 'gemini:gemini-flash-lite-latest', provider: 'gemini', model: 'gemini-flash-lite-latest', label: '✨ Gemini Flash-Lite' }
+  ];
+
+  let _selectedModelId = (typeof localStorage !== 'undefined' && localStorage.getItem('edusched_ai_model')) || 'groq:openai/gpt-oss-120b';
+  if (!AI_MODEL_OPTIONS.some(m => m.id === _selectedModelId)) {
+    _selectedModelId = AI_MODEL_OPTIONS[0].id;
+  }
+
+  // ── Real API Usage & Rate-Limit Tracker (Zero Mock Data) ──
+  const USAGE_STORAGE_KEY = 'edusched_ai_usage_v1';
+  function getTodayKey() {
+    return new Date().toISOString().slice(0, 10);
+  }
+  function loadUsageStore() {
+    const today = getTodayKey();
+    try {
+      const raw = localStorage.getItem(USAGE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.date === today && parsed.providers) return parsed;
+      }
+    } catch (e) {}
+    return { date: today, providers: { groq: {}, gemini: {} } };
+  }
+  function saveUsageStore(store) {
+    try { localStorage.setItem(USAGE_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+  function recordApiUsage(provider, model, tokenUsage, rateLimitHeaders) {
+    const store = loadUsageStore();
+    if (!store.providers[provider]) store.providers[provider] = {};
+    const prev = store.providers[provider];
+    const usedTokensNow = Number(tokenUsage?.total || 0);
+    store.providers[provider] = {
+      requestsToday: (prev.requestsToday || 0) + 1,
+      tokensToday: (prev.tokensToday || 0) + usedTokensNow,
+      lastTokens: usedTokensNow,
+      lastPromptTokens: Number(tokenUsage?.prompt || 0),
+      lastCompletionTokens: Number(tokenUsage?.completion || 0),
+      lastModel: model,
+      limitRequests: rateLimitHeaders?.limitRequests ?? prev.limitRequests ?? null,
+      remainingRequests: rateLimitHeaders?.remainingRequests ?? prev.remainingRequests ?? null,
+      resetRequests: rateLimitHeaders?.resetRequests ?? prev.resetRequests ?? null,
+      limitTokens: rateLimitHeaders?.limitTokens ?? prev.limitTokens ?? null,
+      remainingTokens: rateLimitHeaders?.remainingTokens ?? prev.remainingTokens ?? null,
+      resetTokens: rateLimitHeaders?.resetTokens ?? prev.resetTokens ?? null,
+      updatedAt: new Date().toISOString()
+    };
+    saveUsageStore(store);
+    updateUsageRingUI();
+  }
+
   let _chatHistory = [];
   let _isOpen = false;
   let _isProcessing = false;
@@ -53,7 +119,7 @@ const AI_COPILOT = (() => {
     // ลบองค์ประกอบที่ระบุเครดิตโมเดลหรือการประมวลผลออกทั้งหมด
     tmp.querySelectorAll('div, p, span, small').forEach(el => {
       const txt = (el.innerText || el.textContent || '').trim();
-      if (txt.includes('ประมวลผลโดย') || txt.includes('Groq LPU') || txt.includes('gpt-oss') || txt.includes('qwen')) {
+      if (txt.includes('ประมวลผลโดย') || txt.includes('Groq LPU') || txt.includes('Gemini API') || txt.includes('gpt-oss') || txt.includes('qwen') || txt.includes('gemini-')) {
         el.remove();
       }
     });
@@ -61,7 +127,7 @@ const AI_COPILOT = (() => {
     // 2. ดึงเฉพาะย่อหน้าหลักข้อความสำคัญ (First Key Paragraph)
     const paragraphs = Array.from(tmp.querySelectorAll('p'))
       .map(p => (p.innerText || p.textContent || '').replace(/\s+/g, ' ').trim())
-      .filter(t => t.length > 0 && !t.includes('ประมวลผลโดย') && !t.includes('Groq LPU'));
+      .filter(t => t.length > 0 && !t.includes('ประมวลผลโดย') && !t.includes('Groq LPU') && !t.includes('Gemini API'));
 
     let raw = '';
     if (paragraphs.length > 0) {
@@ -79,6 +145,7 @@ const AI_COPILOT = (() => {
     text = text.replace(/https?:\/\/\S+/g, '');
     text = text.replace(/ประมวลผลโดย[\s\S]*?(?=\n|$)/gi, '');
     text = text.replace(/Groq\s*LPU[^\n]*/gi, '');
+    text = text.replace(/Gemini\s*API[^\n]*/gi, '');
     text = text.replace(/\([a-zA-Z0-9_\-\.\/]+\)/g, ''); // ตัด (openai/gpt-oss-120b)
     text = text.replace(/Audit\s*Hash:[^\n]*/gi, '');
     text = text.replace(/[*#`_~>]/g, ' ');
@@ -293,8 +360,11 @@ const AI_COPILOT = (() => {
   }
 
   // ── Call Groq LPU API ──────────────────────────────────────
-  async function callGroqLLM(messages, maxTokens = 650) {
-    for (const model of GROQ_CONFIG.models) {
+  async function callGroqLLM(messages, maxTokens = 650, preferredModel = null) {
+    const orderedModels = preferredModel
+      ? [preferredModel, ...GROQ_CONFIG.models.filter(m => m !== preferredModel)]
+      : GROQ_CONFIG.models;
+    for (const model of orderedModels) {
       try {
         const response = await fetch(GROQ_CONFIG.endpoint, {
           method: 'POST',
@@ -319,13 +389,167 @@ const AI_COPILOT = (() => {
         const data = await response.json();
         const content = data.choices?.[0]?.message?.content;
         if (content && content.trim()) {
-          return { content: content.trim(), model: model };
+          const toNum = v => { const n = Number(v); return Number.isFinite(n) && v !== null && v !== '' ? n : null; };
+          recordApiUsage('groq', model, {
+            prompt: data.usage?.prompt_tokens || 0,
+            completion: data.usage?.completion_tokens || 0,
+            total: data.usage?.total_tokens || 0
+          }, {
+            limitRequests: toNum(response.headers.get('x-ratelimit-limit-requests')),
+            remainingRequests: toNum(response.headers.get('x-ratelimit-remaining-requests')),
+            resetRequests: response.headers.get('x-ratelimit-reset-requests'),
+            limitTokens: toNum(response.headers.get('x-ratelimit-limit-tokens')),
+            remainingTokens: toNum(response.headers.get('x-ratelimit-remaining-tokens')),
+            resetTokens: response.headers.get('x-ratelimit-reset-tokens')
+          });
+          return { content: content.trim(), model: model, provider: 'groq' };
         }
       } catch (err) {
         console.warn(`[Groq] Network error with ${model}:`, err);
       }
     }
     return null;
+  }
+
+  // ── Call Gemini API ────────────────────────────────────────
+  async function callGeminiLLM(messages, maxTokens = 650, preferredModel = null) {
+    const orderedModels = preferredModel
+      ? [preferredModel, ...GEMINI_CONFIG.models.filter(m => m !== preferredModel)]
+      : GEMINI_CONFIG.models;
+
+    const systemMsg = messages.find(m => m.role === 'system')?.content || '';
+    const contents = messages
+      .filter(m => m.role !== 'system' && m.content)
+      .map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: String(m.content) }]
+      }));
+
+    for (const model of orderedModels) {
+      try {
+        const body = {
+          contents,
+          generationConfig: {
+            temperature: 0.5,
+            maxOutputTokens: maxTokens
+          }
+        };
+        if (systemMsg) {
+          body.systemInstruction = { parts: [{ text: systemMsg }] };
+        }
+
+        const response = await fetch(`${GEMINI_CONFIG.baseUrl}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_CONFIG.apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          console.warn(`[Gemini] Model ${model} returned error:`, errData);
+          continue;
+        }
+
+        const data = await response.json();
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const content = parts.map(p => p.text || '').join('').trim();
+        if (content) {
+          recordApiUsage('gemini', model, {
+            prompt: data.usageMetadata?.promptTokenCount || 0,
+            completion: data.usageMetadata?.candidatesTokenCount || 0,
+            total: data.usageMetadata?.totalTokenCount || 0
+          }, null);
+          return { content, model, provider: 'gemini' };
+        }
+      } catch (err) {
+        console.warn(`[Gemini] Network error with ${model}:`, err);
+      }
+    }
+    return null;
+  }
+
+  async function callSelectedLLM(messages, maxTokens = 650) {
+    const opt = AI_MODEL_OPTIONS.find(m => m.id === _selectedModelId) || AI_MODEL_OPTIONS[0];
+    if (opt.provider === 'gemini') {
+      return await callGeminiLLM(messages, maxTokens, opt.model);
+    }
+    return await callGroqLLM(messages, maxTokens, opt.model);
+  }
+
+  function updateProviderBadgeUI() {
+    const badge = document.getElementById('aiCopilotProviderBadge');
+    const opt = AI_MODEL_OPTIONS.find(m => m.id === _selectedModelId) || AI_MODEL_OPTIONS[0];
+    if (!badge) return;
+    if (opt.provider === 'gemini') {
+      badge.style.background = 'rgba(56,189,248,0.18)';
+      badge.style.color = '#38bdf8';
+      badge.style.borderColor = 'rgba(56,189,248,0.4)';
+      badge.innerHTML = '<i class="fas fa-sparkles"></i> Gemini API';
+    } else {
+      badge.style.background = 'rgba(249,115,22,0.2)';
+      badge.style.color = '#fb923c';
+      badge.style.borderColor = 'rgba(249,115,22,0.4)';
+      badge.innerHTML = '<i class="fas fa-bolt"></i> Groq LPU';
+    }
+  }
+
+  function updateUsageRingUI() {
+    const ringEl = document.getElementById('aiUsageRingCircle');
+    const pctEl = document.getElementById('aiUsageRingPct');
+    const textEl = document.getElementById('aiUsageSummaryText');
+    const subEl = document.getElementById('aiUsageSubText');
+    if (!ringEl || !pctEl || !textEl || !subEl) return;
+
+    const opt = AI_MODEL_OPTIONS.find(m => m.id === _selectedModelId) || AI_MODEL_OPTIONS[0];
+    const store = loadUsageStore();
+    const stat = store.providers?.[opt.provider] || {};
+
+    const circumference = 2 * Math.PI * 14; // r=14 -> ~87.96
+    ringEl.style.strokeDasharray = `${circumference}`;
+
+    const hasRealReqLimit = typeof stat.limitRequests === 'number' && stat.limitRequests > 0 && typeof stat.remainingRequests === 'number';
+    const hasRealTokLimit = typeof stat.limitTokens === 'number' && stat.limitTokens > 0 && typeof stat.remainingTokens === 'number';
+
+    if (hasRealReqLimit || hasRealTokLimit) {
+      // ใช้ตัวเลข Rate Limit จริงจาก API Response Header
+      const limit = hasRealReqLimit ? stat.limitRequests : stat.limitTokens;
+      const remaining = hasRealReqLimit ? stat.remainingRequests : stat.remainingTokens;
+      const used = Math.max(0, limit - remaining);
+      const pct = Math.min(100, Math.max(0, Math.round((used / limit) * 100)));
+      const unit = hasRealReqLimit ? 'req' : 'tok';
+
+      ringEl.style.strokeDashoffset = `${circumference * (1 - pct / 100)}`;
+      ringEl.style.stroke = pct >= 85 ? '#ef4444' : (pct >= 60 ? '#f59e0b' : '#34d399');
+      pctEl.textContent = `${pct}%`;
+      textEl.innerHTML = `ใช้ไป <strong>${used.toLocaleString()}</strong> / ลิมิต <strong>${limit.toLocaleString()}</strong> ${unit} · เหลือ <strong>${remaining.toLocaleString()}</strong>`;
+      const resetNote = (hasRealReqLimit ? stat.resetRequests : stat.resetTokens) || '';
+      subEl.textContent = `วันนี้เรียกจริง ${stat.requestsToday || 0} ครั้ง · ${(stat.tokensToday || 0).toLocaleString()} tokens${resetNote ? ` · รีเซ็ตใน ${resetNote}` : ''}`;
+    } else if ((stat.requestsToday || 0) > 0) {
+      // API (เช่น Gemini generateContent หรือ CORS) ไม่ส่ง remaining limit header กลับมา -> แสดงค่าจริงที่วัดได้โดยไม่เดา limit
+      ringEl.style.strokeDashoffset = `${circumference * 0.75}`;
+      ringEl.style.stroke = '#38bdf8';
+      pctEl.textContent = `${stat.requestsToday}`;
+      textEl.innerHTML = `ใช้จริงวันนี้ <strong>${(stat.tokensToday || 0).toLocaleString()}</strong> tokens (${stat.requestsToday} ครั้ง)`;
+      subEl.textContent = `ลิมิต & คงเหลือ: API ไม่ส่ง header โควตาคงเหลือกลับมา (ล่าสุด ${stat.lastTokens || 0} tok)`;
+    } else {
+      ringEl.style.strokeDashoffset = `${circumference}`;
+      ringEl.style.stroke = '#64748b';
+      pctEl.textContent = '0';
+      textEl.textContent = 'ยังไม่มียอดใช้งานวันนี้ (อิงข้อมูลจริงจาก API)';
+      subEl.textContent = 'ส่งข้อความเพื่อให้ระบบอ่านค่า usage/limit จริงจาก API';
+    }
+  }
+
+  function onModelChange(modelId) {
+    if (!AI_MODEL_OPTIONS.some(m => m.id === modelId)) return;
+    _selectedModelId = modelId;
+    try { localStorage.setItem('edusched_ai_model', modelId); } catch (e) {}
+    updateProviderBadgeUI();
+    updateUsageRingUI();
+    const opt = AI_MODEL_OPTIONS.find(m => m.id === modelId);
+    if (typeof showToast === 'function' && opt) {
+      showToast('info', 'เปลี่ยนโมเดล AI แล้ว', `กำลังใช้ ${opt.label}`);
+    }
   }
 
   // ── Markdown to HTML Formatter ──────────────────────────────
@@ -458,7 +682,7 @@ const AI_COPILOT = (() => {
             <div class="ai-copilot-title-wrap">
               <div class="title">
                 EduSched AI Copilot
-                <span class="badge" style="background:rgba(249,115,22,0.2); color:#fb923c; border:1px solid rgba(249,115,22,0.4); font-size:9.5px; padding:1px 6px;">
+                <span class="badge" id="aiCopilotProviderBadge" style="background:rgba(249,115,22,0.2); color:#fb923c; border:1px solid rgba(249,115,22,0.4); font-size:9.5px; padding:1px 6px;">
                   <i class="fas fa-bolt"></i> Groq LPU
                 </span>
               </div>
@@ -469,6 +693,29 @@ const AI_COPILOT = (() => {
             <button class="ai-copilot-header-btn" id="aiCopilotVoiceToggle" onclick="AI_COPILOT.toggleVoice()" title="เปิด/ปิดเสียงพูดตอบกลับ"><i class="fas fa-volume-high"></i></button>
             <button class="ai-copilot-header-btn" onclick="AI_COPILOT.clearChat()" title="ล้างข้อความ"><i class="fas fa-rotate-left"></i></button>
             <button class="ai-copilot-header-btn" onclick="AI_COPILOT.toggle()" title="ปิดหน้าต่าง"><i class="fas fa-xmark"></i></button>
+          </div>
+        </div>
+
+        <!-- Model Selector Bar -->
+        <div class="ai-copilot-model-bar">
+          <label for="aiCopilotModelSelect"><i class="fas fa-microchip"></i> โมเดล AI:</label>
+          <select id="aiCopilotModelSelect" class="ai-copilot-model-select" onchange="AI_COPILOT.onModelChange(this.value)">
+            ${AI_MODEL_OPTIONS.map(m => `<option value="${m.id}" ${m.id === _selectedModelId ? 'selected' : ''}>${m.label}</option>`).join('')}
+          </select>
+        </div>
+
+        <!-- Real API Usage & Limit Circular Progress -->
+        <div class="ai-copilot-usage-bar" id="aiCopilotUsageBar">
+          <div class="ai-usage-ring-wrap">
+            <svg class="ai-usage-ring" viewBox="0 0 36 36">
+              <circle class="ai-usage-ring-bg" cx="18" cy="18" r="14"></circle>
+              <circle class="ai-usage-ring-fill" id="aiUsageRingCircle" cx="18" cy="18" r="14"></circle>
+            </svg>
+            <span class="ai-usage-ring-pct" id="aiUsageRingPct">0</span>
+          </div>
+          <div class="ai-usage-info">
+            <div class="ai-usage-main" id="aiUsageSummaryText">ยังไม่มียอดใช้งานวันนี้</div>
+            <div class="ai-usage-sub" id="aiUsageSubText">อิงข้อมูลจริงจาก API Response</div>
           </div>
         </div>
 
@@ -503,6 +750,8 @@ const AI_COPILOT = (() => {
 
     document.body.appendChild(container);
     updateVoiceToggleBtn();
+    updateProviderBadgeUI();
+    updateUsageRingUI();
     addGreeting();
     checkAndResumePendingSpeech();
   }
@@ -618,21 +867,24 @@ const AI_COPILOT = (() => {
     const sendBtn = document.getElementById('aiCopilotSendBtn');
     if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
 
-    // Show typing indicator
+    // Show skeleton loading indicator with active model status
     const typingId = 'typing-' + Date.now();
     const box = document.getElementById('aiCopilotMessages');
+    const activeOpt = AI_MODEL_OPTIONS.find(m => m.id === _selectedModelId) || AI_MODEL_OPTIONS[0];
     if (box) {
       const typingEl = document.createElement('div');
       typingEl.className = 'copilot-msg assistant';
       typingEl.id = typingId;
       typingEl.innerHTML = `
         <div class="copilot-msg-avatar"><i class="fas fa-robot"></i></div>
-        <div class="copilot-msg-content">
-          <div class="typing-dots">
-            <span class="typing-dot"></span>
-            <span class="typing-dot"></span>
-            <span class="typing-dot"></span>
+        <div class="copilot-msg-content copilot-skeleton-bubble">
+          <div class="copilot-skeleton-status">
+            <span class="skeleton-pulse-dot"></span>
+            <span>กำลังประมวลผลด้วย ${activeOpt.label}...</span>
           </div>
+          <div class="copilot-skeleton-line" style="width:94%;"></div>
+          <div class="copilot-skeleton-line" style="width:78%;"></div>
+          <div class="copilot-skeleton-line" style="width:56%;"></div>
         </div>
       `;
       box.appendChild(typingEl);
@@ -1048,7 +1300,7 @@ const AI_COPILOT = (() => {
       const msg = prevHistory[i];
       if (msg && msg.role && msg.content) {
         const cleanContent = msg.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        if (cleanContent && !cleanContent.includes('ประมวลผลโดย Groq LPU')) {
+        if (cleanContent && !cleanContent.includes('ประมวลผลโดย Groq LPU') && !cleanContent.includes('ประมวลผลโดย Gemini API')) {
           recentHistory.push({
             role: msg.role === 'user' ? 'user' : 'assistant',
             content: cleanContent.substring(0, 300)
@@ -1063,13 +1315,14 @@ const AI_COPILOT = (() => {
       { role: 'user', content: rawText }
     ];
 
-    const groqRes = await callGroqLLM(messages, 450);
-    if (groqRes && groqRes.content) {
-      const htmlContent = formatMarkdown(groqRes.content);
+    const llmRes = await callSelectedLLM(messages, 450);
+    if (llmRes && llmRes.content) {
+      const htmlContent = formatMarkdown(llmRes.content);
+      const isGemini = llmRes.provider === 'gemini';
       return `
         ${htmlContent}
         <div class="copilot-tech-meta" style="margin-top:8px; font-size:10px; color:#94a3b8; display:flex; align-items:center; gap:5px; border-top:1px solid rgba(255,255,255,0.06); padding-top:6px;">
-          <i class="fas fa-bolt" style="color:#f97316;"></i> ประมวลผลโดย <strong>Groq LPU (${groqRes.model})</strong>
+          <i class="fas ${isGemini ? 'fa-sparkles' : 'fa-bolt'}" style="color:${isGemini ? '#38bdf8' : '#f97316'};"></i> ประมวลผลโดย <strong>${isGemini ? 'Gemini API' : 'Groq LPU'} (${llmRes.model})</strong>
         </div>
       `;
     }
@@ -1108,6 +1361,9 @@ const AI_COPILOT = (() => {
     handleSubmit,
     processCommand,
     callGroqLLM,
+    callGeminiLLM,
+    callSelectedLLM,
+    onModelChange,
     speakText,
     speakThisMessage,
     stopSpeaking,

@@ -692,3 +692,183 @@
   border-color: #818cf8 !important;
   color: #3730a3 !important;
 }
+
+/* ── Model Selector Bar (Dark + Light Mode) ── */
+.ai-copilot-model-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.ai-copilot-model-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ai-copilot-model-select {
+  flex: 1;
+  background: rgba(30, 41, 59, 0.9);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.ai-copilot-model-select:focus {
+  border-color: #38bdf8;
+}
+
+[data-theme="light"] .ai-copilot-model-bar {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+[data-theme="light"] .ai-copilot-model-select {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* ── Real API Usage Circular Progress Bar (Dark + Light Mode) ── */
+.ai-copilot-usage-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  background: rgba(15, 23, 42, 0.58);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai-usage-ring-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-usage-ring {
+  width: 34px;
+  height: 34px;
+  transform: rotate(-90deg);
+}
+
+.ai-usage-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 3.5;
+}
+
+.ai-usage-ring-fill {
+  fill: none;
+  stroke: #34d399;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
+}
+
+.ai-usage-ring-pct {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 800;
+  color: #f1f5f9;
+  line-height: 1;
+}
+
+.ai-usage-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.ai-usage-main {
+  font-size: 11px;
+  color: #e2e8f0;
+  line-height: 1.3;
+}
+
+.ai-usage-sub {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
+[data-theme="light"] .ai-copilot-usage-bar {
+  background: #f1f5f9 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+[data-theme="light"] .ai-usage-ring-bg {
+  stroke: #cbd5e1 !important;
+}
+
+[data-theme="light"] .ai-usage-ring-pct {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .ai-usage-main {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .ai-usage-sub {
+  color: #475569 !important;
+}
+
+/* ── Chat Skeleton Loading Bubble ── */
+.copilot-skeleton-bubble {
+  min-width: 210px;
+  max-width: 260px;
+}
+
+.copilot-skeleton-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.copilot-skeleton-line {
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.16) 25%,
+    rgba(148, 163, 184, 0.34) 50%,
+    rgba(148, 163, 184, 0.16) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.3s ease-in-out infinite;
+  margin-bottom: 6px;
+}
+
+.copilot-skeleton-line:last-child {
+  margin-bottom: 0;
+}
+
+[data-theme="light"] .copilot-skeleton-status {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .copilot-skeleton-line {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%) !important;
+  background-size: 200% 100% !important;
+}

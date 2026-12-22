@@ -65,14 +65,51 @@ function translateErrorMessage(msg) {
     return 'กรุณากรอกข้อมูลในช่องที่จำเป็นให้ครบถ้วน';
   }
 
-  // Network / Connection
-  if (text.includes('Failed to fetch') || text.includes('NetworkError') || text.includes('connection')) {
-    return 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบอินเทอร์เน็ต';
+  // Network / Connection / Timeout
+  if (/failed to fetch|networkerror|load failed|err_network|err_internet|timed?\s*out|aborterror|connection/i.test(text)) {
+    return 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์หรือฐานข้อมูลได้ (หรือการเชื่อมต่อหมดเวลา) กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
   }
 
-  // JWT / Auth
-  if (text.includes('JWT') || text.includes('token') || text.includes('permission denied')) {
-    return 'ไม่มีสิทธิ์เข้าถึงข้อมูล หรือเซสชันหมดอายุ';
+  // Rate Limit / Quota
+  if (/429|too many requests|rate\s*limit|quota|exceeded/i.test(text)) {
+    return 'เรียกใช้งานเกินโควตาหรือถี่เกินไปชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
+  }
+
+  // Server Errors
+  if (/\b(500|502|503|504)\b|internal server error|bad gateway|service unavailable/i.test(text)) {
+    return 'เซิร์ฟเวอร์ปลายทางขัดข้องชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
+  }
+
+  // Invalid data syntax / Check constraint / Schema mismatch
+  if (text.includes('22P02') || /invalid input syntax/i.test(text)) {
+    return 'รูปแบบข้อมูลไม่ถูกต้อง (เช่น กรอกตัวอักษรในช่องตัวเลข หรือรูปแบบวันที่ไม่ถูกต้อง)';
+  }
+  if (text.includes('23514') || /violates check constraint/i.test(text)) {
+    return 'ค่าที่กรอกไม่อยู่ในช่วงเงื่อนไขที่ระบบอนุญาต กรุณาตรวจสอบข้อมูลอีกครั้ง';
+  }
+  if (/PGRST|could not find the|does not exist|schema cache/i.test(text)) {
+    return 'ไม่พบตารางหรือคอลัมน์ที่ต้องการในฐานข้อมูล กรุณาตรวจสอบโครงสร้างฐานข้อมูล Supabase';
+  }
+
+  // JWT / Auth / RLS Permission
+  if (/jwt|token|permission denied|row-level security|rls|unauthorized|forbidden|\b401\b|\b403\b/i.test(text)) {
+    return 'ไม่มีสิทธิ์เข้าถึงข้อมูล หรือเซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง';
+  }
+
+  // File / Excel / JSON Parsing
+  if (/corrupted zip|end of central directory|unsupported file|xlsx|sheet/i.test(text)) {
+    return 'ไฟล์นำเข้าไม่สมบูรณ์หรือรูปแบบไฟล์ไม่ถูกต้อง กรุณาใช้ไฟล์แม่แบบ .xlsx หรือ .csv ของระบบ';
+  }
+  if (/unexpected token|json/i.test(text)) {
+    return 'ข้อมูลที่ได้รับจากระบบมีรูปแบบไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+  }
+  if (/cannot read propert|is not a function|is not defined|undefined|null/i.test(text)) {
+    return 'พบข้อมูลไม่ครบถ้วนระหว่างประมวลผล กรุณารีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้ง';
+  }
+
+  // Fallback: หากข้อความยังเป็นภาษาอังกฤษล้วน ให้แปลงคำอธิบายเป็นภาษาไทยเสมอ
+  if (!/[\u0E00-\u0E7F]/.test(text)) {
+    return `เกิดข้อผิดพลาดในการดำเนินการ (${text}) กรุณาตรวจสอบข้อมูลหรือลองใหม่อีกครั้ง`;
   }
 
   return text;
@@ -93,14 +130,17 @@ function showToast(type = 'info', title = '', message = '') {
     warning: 'fas fa-triangle-exclamation'
   };
 
-  const finalMsg = (type === 'error' || type === 'warning') ? translateErrorMessage(message) : message;
+  const finalTitle = title || (type === 'error' ? 'ดำเนินการไม่สำเร็จ' : (type === 'warning' ? 'แจ้งเตือน' : ''));
+  const finalMsg = (type === 'error' || type === 'warning')
+    ? translateErrorMessage(message || (type === 'error' ? 'กรุณาตรวจสอบข้อมูลหรือการเชื่อมต่อ แล้วลองใหม่อีกครั้ง' : ''))
+    : message;
   const toast = document.createElement('div');
   const toneClass = (type === 'warning' || type === 'error') ? 'toast-error' : (type === 'success' ? 'toast-success' : 'toast-info');
   toast.className = `toast ${toneClass}`;
   toast.innerHTML = `
     <i class="toast-icon ${icons[type] || icons.info}"></i>
     <div class="toast-body">
-      <div class="toast-title">${title}</div>
+      <div class="toast-title">${finalTitle}</div>
       ${finalMsg ? `<div class="toast-msg">${finalMsg}</div>` : ''}
     </div>
   `;
