@@ -47,18 +47,26 @@ const SCHED = (() => {
         .order('created_at', { ascending: true });
       if (error) return;
       if (Array.isArray(data)) {
-        _customPolicies = data.map(row => ({
-          id: row.policy_id,
-          rawText: row.raw_text || '',
-          type: row.rule_type,
-          day: row.day || 'ทั้งหมด',
-          periods: Array.isArray(row.periods) ? row.periods : (typeof row.periods === 'string' ? JSON.parse(row.periods || '[]') : []),
-          subjectScope: row.subject_scope || 'all',
-          maxConsecutive: row.max_consecutive || 4,
-          summary: row.summary || row.raw_text || '',
-          enabled: row.enabled !== false,
-          compiledBy: row.compiled_by || 'AI'
-        }));
+        _customPolicies = data.map(row => {
+          const raw = row.raw_text || '';
+          const isBan = /ห้าม|งด|ไม่ให้|ไม่เอา|หลีกเลี่ยง/.test(raw) && !/ติดกัน|ต่อเนื่อง/.test(raw);
+          if (isBan && row.rule_type === 'prefer_morning') {
+            const fixed = parseThaiPolicyDeterministic(raw);
+            return { ...fixed, id: row.policy_id, enabled: row.enabled !== false };
+          }
+          return {
+            id: row.policy_id,
+            rawText: raw,
+            type: row.rule_type,
+            day: row.day || 'ทั้งหมด',
+            periods: Array.isArray(row.periods) ? row.periods : (typeof row.periods === 'string' ? JSON.parse(row.periods || '[]') : []),
+            subjectScope: row.subject_scope || 'all',
+            maxConsecutive: row.max_consecutive || 4,
+            summary: row.summary || raw,
+            enabled: row.enabled !== false,
+            compiledBy: row.compiled_by || 'AI'
+          };
+        });
         saveCustomPolicies();
       }
     } catch (e) {}
@@ -8370,7 +8378,9 @@ const SCHED = (() => {
           const jsonMatch = llmRes.content.match(/\{[\s\S]*\}/);
           if (jsonMatch) {
             const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed && ['ban_slot', 'max_consecutive_teacher', 'prefer_morning'].includes(parsed.type)) {
+            const isBanSentence = /ห้าม|งด|ไม่ให้|ไม่เอา|หลีกเลี่ยง/.test(clean) && !/ติดกัน|ต่อเนื่อง/.test(clean);
+            const invalidPrefer = isBanSentence && parsed && parsed.type === 'prefer_morning';
+            if (!invalidPrefer && parsed && ['ban_slot', 'max_consecutive_teacher', 'prefer_morning'].includes(parsed.type)) {
               return {
                 id: 'pol_' + Date.now(),
                 rawText: clean,
