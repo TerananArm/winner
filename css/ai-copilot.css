@@ -872,3 +872,149 @@
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%) !important;
   background-size: 200% 100% !important;
 }
+
+/* ── Mini Timetable Preview inside Chat What-If Card ── */
+.copilot-mini-sched-wrap {
+  margin: 8px 0 6px;
+}
+
+.copilot-mini-sched-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.copilot-mini-sched-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.copilot-mini-sched {
+  width: 100%;
+  min-width: 340px;
+  border-collapse: collapse;
+  font-size: 9.5px;
+  table-layout: fixed;
+}
+
+.copilot-mini-sched th,
+.copilot-mini-sched td {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3px 2px;
+  text-align: center;
+  vertical-align: middle;
+  color: #e2e8f0;
+}
+
+.copilot-mini-sched th {
+  background: rgba(255, 255, 255, 0.06);
+  font-weight: 700;
+  font-size: 9px;
+}
+
+.copilot-mini-sched .mini-day-cell {
+  width: 44px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.copilot-mini-sched .mini-lunch-th,
+.copilot-mini-sched .mini-lunch-cell {
+  width: 18px;
+  background: rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  font-weight: 700;
+  font-size: 8.5px;
+  writing-mode: vertical-rl;
+}
+
+.copilot-mini-sched .mini-slot-cell {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: rgba(129, 140, 248, 0.4);
+  line-height: 1.15;
+}
+
+.copilot-mini-sched .mini-slot-cell.mini-hr {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.copilot-mini-sched .ms-code {
+  font-weight: 800;
+  font-size: 8.5px;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.copilot-mini-sched .ms-sub {
+  font-size: 8px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.copilot-mini-sched .mini-empty-cell {
+  background: transparent;
+  height: 24px;
+}
+
+.copilot-mini-sched .mini-blocked-cell {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 158, 11, 0.18),
+    rgba(245, 158, 11, 0.18) 3px,
+    rgba(239, 68, 68, 0.14) 3px,
+    rgba(239, 68, 68, 0.14) 6px
+  );
+  color: #fbbf24;
+  font-weight: 800;
+  font-size: 8.5px;
+}
+
+[data-theme="light"] .copilot-mini-sched-title {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] .copilot-mini-sched-scroll {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme="light"] .copilot-mini-sched th,
+[data-theme="light"] .copilot-mini-sched td {
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .copilot-mini-sched th {
+  background: #f1f5f9 !important;
+}
+
+[data-theme="light"] .copilot-mini-sched .mini-slot-cell {
+  background: #e0e7ff !important;
+  border-color: #818cf8 !important;
+}
+
+[data-theme="light"] .copilot-mini-sched .ms-code {
+  color: #1e1b4b !important;
+}
+
+[data-theme="light"] .copilot-mini-sched .ms-sub {
+  color: #3730a3 !important;
+}
+
+[data-theme="light"] .copilot-mini-sched .mini-blocked-cell {
+  color: #b45309 !important;
+}

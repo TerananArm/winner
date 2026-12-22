@@ -905,6 +905,74 @@ const AI_COPILOT = (() => {
     }
   }
 
+  function buildWhatIfMiniTimetableHtml(simRes) {
+    const days = ['วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์'];
+    const rows = Array.isArray(simRes.previewRows) ? simRes.previewRows : [];
+    const maxP = rows.some(r => r.period_end > 8) ? 10 : 8;
+    const blockedSet = new Set((simRes.blockedPeriods || []).map(p => `${simRes.blockedDay}_${p}`));
+
+    let html = `
+      <div class="copilot-mini-sched-wrap">
+        <div class="copilot-mini-sched-title">
+          <i class="fas fa-table"></i> พรีวิวตารางใหม่ (${escapeHtml(simRes.targetId || '')})
+        </div>
+        <div class="copilot-mini-sched-scroll">
+          <table class="copilot-mini-sched">
+            <thead>
+              <tr>
+                <th>วัน</th>
+                ${Array.from({ length: 4 }, (_, i) => `<th>${i + 1}</th>`).join('')}
+                <th class="mini-lunch-th">พัก</th>
+                ${Array.from({ length: maxP - 4 }, (_, i) => `<th>${i + 5}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+    `;
+
+    days.forEach((day, dIdx) => {
+      const dayRows = rows.filter(r => r.day === day);
+      html += `<tr><td class="mini-day-cell">${day.replace('วัน', '')}</td>`;
+
+      const renderRange = (startP, endP) => {
+        let p = startP;
+        while (p <= endP) {
+          const hit = dayRows.find(r => r.period_start === p);
+          if (hit) {
+            const span = Math.min(Math.max(1, hit.period_end - hit.period_start + 1), endP - p + 1);
+            const subInfo = simRes.targetType === 'teacher' ? (hit.group_id || hit.room_id || '') : (hit.teacher_id || '');
+            const isHomeroom = hit.subject_id === 'HOMEROOM';
+            html += `
+              <td colspan="${span}" class="mini-slot-cell ${isHomeroom ? 'mini-hr' : ''}" title="${escapeHtml(hit.subject_id)} | ห้อง ${escapeHtml(hit.room_id)} | กลุ่ม ${escapeHtml(hit.group_id)}">
+                <div class="ms-code">${escapeHtml(isHomeroom ? 'HR' : hit.subject_id)}</div>
+                <div class="ms-sub">${escapeHtml(subInfo)}</div>
+              </td>
+            `;
+            p += span;
+          } else {
+            const isBlocked = blockedSet.has(`${day}_${p}`);
+            html += `<td class="mini-empty-cell ${isBlocked ? 'mini-blocked-cell' : ''}" title="${isBlocked ? 'ช่วงเวลาที่ลา/งดสอน' : 'ว่าง'}">${isBlocked ? 'ลา' : ''}</td>`;
+            p++;
+          }
+        }
+      };
+
+      renderRange(1, 4);
+      if (dIdx === 0) {
+        html += `<td rowspan="${days.length}" class="mini-lunch-cell">พัก</td>`;
+      }
+      renderRange(5, maxP);
+      html += `</tr>`;
+    });
+
+    html += `
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    return html;
+  }
+
   async function applyWhatIfFromChat(btnEl) {
     if (typeof SCHED === 'undefined' || typeof SCHED.applyPendingWhatIfSchedule !== 'function') {
       return;
@@ -1011,6 +1079,8 @@ const AI_COPILOT = (() => {
         return `<p style="color:#f59e0b;"><i class="fas fa-triangle-exclamation"></i> ${escapeHtml(simRes?.error || 'ไม่สามารถจำลองตารางได้ครับ')}</p>`;
       }
 
+      const miniTableHtml = buildWhatIfMiniTimetableHtml(simRes);
+
       return `
         <p>🧪 <strong>จำลองตาราง What-If เสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>
         <div class="copilot-action-card">
@@ -1021,6 +1091,7 @@ const AI_COPILOT = (() => {
             <li>คาบที่ระบบย้าย/ปรับใหม่: <strong>${simRes.movedOrChanged} / ${simRes.totalBase} (${simRes.pctChanged.toFixed(1)}%)</strong></li>
             <li>ใช้เวลาคำนวณจริง: <strong>${simRes.timeMs.toFixed(1)} ms</strong> · Hash: <code>${simRes.hash}</code></li>
           </ul>
+          ${miniTableHtml}
           <button class="copilot-action-btn" onclick="AI_COPILOT.applyWhatIfFromChat(this)">
             <i class="fas fa-check"></i> ยืนยันใช้ตารางนี้ (บันทึกลงฐานข้อมูล)
           </button>

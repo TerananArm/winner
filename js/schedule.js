@@ -6543,6 +6543,7 @@ const SCHED = (() => {
       const modCtx = cloneBenchmarkContext({ closedRoomId: roomObj.room_id });
       const after = solveScheduleInMemory(modCtx, 'hybrid', seed);
       const diff = diffScheduleSets(_schedules.length > 0 ? _schedules : baseline.schedules, after.schedules);
+      const afterRowsForRoom = after.schedules.filter(s => s.room_id === roomObj.room_id);
       _pendingWhatIfSchedule = {
         label: `ปิดห้อง ${roomObj.room_name || roomObj.room_id} (${roomObj.room_id})`,
         rows: after.schedules,
@@ -6551,9 +6552,14 @@ const SCHED = (() => {
       };
       return {
         ok: true,
+        targetType: 'room',
+        targetId: roomObj.room_id,
+        blockedDay: null,
+        blockedPeriods: [],
+        previewRows: afterRowsForRoom,
         label: _pendingWhatIfSchedule.label,
         affectedBefore: (_schedules.length > 0 ? _schedules : baseline.schedules).filter(s => s.room_id === roomObj.room_id).length,
-        remainingInBlocked: after.schedules.filter(s => s.room_id === roomObj.room_id).length,
+        remainingInBlocked: afterRowsForRoom.length,
         hardConflicts: after.hardConflicts,
         overloadConflicts: after.overloadConflicts,
         movedOrChanged: diff.movedOrChanged,
@@ -6593,8 +6599,12 @@ const SCHED = (() => {
       periods.some(p => p >= s.period_start && p <= s.period_end)
     ).length;
 
+    const rawTName = String(teacherObj.teacher_name || teacherObj.teacher_id);
+    const displayTName = rawTName.startsWith('ครู') || rawTName.startsWith('อาจารย์') ? rawTName : `ครู ${rawTName}`;
+    const previewRows = after.schedules.filter(s => s.teacher_id === teacherObj.teacher_id);
+
     _pendingWhatIfSchedule = {
-      label: `ครู ${teacherObj.teacher_name || teacherObj.teacher_id} ลา${day} ${rangeLabel}`,
+      label: `${displayTName} ลา${day} ${rangeLabel}`,
       rows: after.schedules,
       after,
       diff
@@ -6602,6 +6612,11 @@ const SCHED = (() => {
 
     return {
       ok: true,
+      targetType: 'teacher',
+      targetId: teacherObj.teacher_id,
+      blockedDay: day,
+      blockedPeriods: periods,
+      previewRows,
       label: _pendingWhatIfSchedule.label,
       affectedBefore,
       remainingInBlocked,
