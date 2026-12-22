@@ -3957,6 +3957,88 @@
   gap: 7px;
 }
 
+/* ── Premium Polish for All Schedule AI & Utility Modals ── */
+.modal .bench-subtitle {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+[data-theme="light"] .modal .bench-subtitle {
+  color: #475569;
+}
+
+.modal .bench-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.modal .bench-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+[data-theme="light"] .modal .bench-controls-bar {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.modal .bench-input {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.modal .bench-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.20);
+}
+[data-theme="light"] .modal .bench-input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.modal .whatif-summary-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+[data-theme="light"] .modal .whatif-summary-title {
+  color: #0f172a;
+}
+
+.modal .sub-cands-list {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px dashed rgba(148, 163, 184, 0.22);
+  min-height: 76px;
+}
+[data-theme="light"] .modal .sub-cands-list {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.modal .modal-header .modal-title i {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
 .sub-cand-row {
   display: flex;
   justify-content: space-between;
