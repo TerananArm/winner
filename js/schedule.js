@@ -22,6 +22,73 @@ const SCHED = (() => {
   let _activeSlotDetail = null;
   let _lastUnplacedBlocks = [];
   let _lastAuditHash = '';
+
+  // ── AI Natural-Language Policy Compiler (Custom Rules) ─────
+  const POLICY_STORAGE_KEY = 'edusched_custom_policies_v1';
+  let _customPolicies = [];
+  try {
+    const rawPol = localStorage.getItem(POLICY_STORAGE_KEY);
+    if (rawPol) {
+      const parsed = JSON.parse(rawPol);
+      if (Array.isArray(parsed)) _customPolicies = parsed;
+    }
+  } catch (e) {}
+
+  function saveCustomPolicies() {
+    try { localStorage.setItem(POLICY_STORAGE_KEY, JSON.stringify(_customPolicies)); } catch (e) {}
+  }
+
+  function getActiveCustomPolicies(extraPolicies = []) {
+    return [..._customPolicies.filter(p => p && p.enabled !== false), ...(extraPolicies || [])];
+  }
+
+  function checkCustomPolicySlot(policies, day, start, end, teacherId, isLab, occTeacherSet) {
+    if (!policies || policies.length === 0) return true;
+    for (const pol of policies) {
+      if (pol.type === 'ban_slot') {
+        const dayMatch = !pol.day || pol.day === 'ทั้งหมด' || pol.day === day;
+        if (!dayMatch) continue;
+        const pList = Array.isArray(pol.periods) && pol.periods.length > 0 ? pol.periods : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const hitPeriod = pList.some(p => p >= start && p <= end);
+        if (!hitPeriod) continue;
+        if (pol.subjectScope === 'lab' && !isLab) continue;
+        if (pol.subjectScope === 'theory' && isLab) continue;
+        return false;
+      }
+      if (pol.type === 'max_consecutive_teacher' && teacherId && occTeacherSet) {
+        const limit = Math.max(1, parseInt(pol.maxConsecutive, 10) || 4);
+        let run = end - start + 1;
+        for (let p = start - 1; p >= 1; p--) {
+          if (occTeacherSet.has(`${day}_${p}_${teacherId}`)) run++;
+          else break;
+        }
+        for (let p = end + 1; p <= 10; p++) {
+          if (occTeacherSet.has(`${day}_${p}_${teacherId}`)) run++;
+          else break;
+        }
+        if (run > limit) return false;
+      }
+    }
+    return true;
+  }
+
+  function computeCustomPolicyFitnessDelta(policies, schedList, subjectsList) {
+    if (!policies || policies.length === 0) return 0;
+    let delta = 0;
+    const subjMap = new Map((subjectsList || []).map(s => [s.subject_id, s]));
+    const preferMorning = policies.some(p => p.type === 'prefer_morning');
+    if (preferMorning) {
+      for (const s of schedList) {
+        if (s.subject_id === 'HOMEROOM') continue;
+        const subj = subjMap.get(s.subject_id);
+        const isLab = subj && (subj.practice > 0);
+        if (!isLab && s.period_start >= 5) {
+          delta -= 800 * (s.period_end - s.period_start + 1);
+        }
+      }
+    }
+    return delta;
+  }
   let _lastAuditData = {
     totalChecked: 0,
     teacherConflicts: [],
@@ -1723,7 +1790,7 @@ const SCHED = (() => {
       teacherHours.set(advisor, (teacherHours.get(advisor) || 0) + 1);
     });
 
-    function checkSlotFeasible(day, start, end, teacherId, roomId, groupIds, checkTeacherMax = true) {
+    function checkSlotFeasible(day, start, end, teacherId, roomId, groupIds, checkTeacherMax = true, isLab = false) {
       if (teacherId && teacherUnavailableMap.has(teacherId)) {
         const unavail = teacherUnavailableMap.get(teacherId);
         const shortDay = day.replace('วัน', '');
@@ -1750,6 +1817,10 @@ const SCHED = (() => {
         const maxH = parseInt(teacher && teacher.max_hours, 10) || 20;
         const used = teacherHours.get(teacherId) || 0;
         if (used + (end - start + 1) > maxH) return false;
+      }
+
+      if (!checkCustomPolicySlot(getActiveCustomPolicies(), day, start, end, teacherId, isLab, occupiedTeacher)) {
+        return false;
       }
 
       return true;
@@ -1857,7 +1928,7 @@ const SCHED = (() => {
             const start = slot.start;
             const end = start + dur - 1;
             for (const rId of candRoomsShuffled) {
-              if (checkSlotFeasible(slot.day, start, end, cTid, rId, course.groupIds, false)) {
+              if (checkSlotFeasible(slot.day, start, end, cTid, rId, course.groupIds, false, course.isLab)) {
                 const clash = tentative.some(t => t.day === slot.day && Math.max(t.start, start) <= Math.min(t.end, end));
                 if (!clash) {
                   tentative.push({ day: slot.day, start, end, rId, dur });
@@ -1935,7 +2006,7 @@ const SCHED = (() => {
               const start = slot.start;
               const end = start + dur - 1;
               for (const rId of candRoomsShuffled) {
-                if (checkSlotFeasible(slot.day, start, end, cTid, rId, course.groupIds, false)) {
+                if (checkSlotFeasible(slot.day, start, end, cTid, rId, course.groupIds, false, course.isLab)) {
                   const clash = tentative.some(t => t.day === slot.day && Math.max(t.start, start) <= Math.min(t.end, end));
                   if (!clash) {
                     tentative.push({ day: slot.day, start, end, rId, dur });
@@ -2042,6 +2113,7 @@ const SCHED = (() => {
       score -= (conflicts * 20000);
       score -= eveningPenalties;
       score -= gapPenalties;
+      score += computeCustomPolicyFitnessDelta(getActiveCustomPolicies(), placedSchedules, _subjects);
       return { score, conflicts };
     }
 
@@ -5590,10 +5662,11 @@ const SCHED = (() => {
     };
   }
 
-  function solveScheduleInMemory(ctx, mode, seedVal) {
+  function solveScheduleInMemory(ctx, mode, seedVal, extraPolicies = []) {
     const t0 = performance.now();
     const rng = makePrng(seedVal);
     const h = buildCtxHelpers(ctx);
+    const activePolicies = mode === 'hybrid' ? getActiveCustomPolicies(extraPolicies) : [];
 
     const occupiedTeacher = new Set();
     const occupiedRoom = new Set();
@@ -5602,7 +5675,7 @@ const SCHED = (() => {
     const placed = [];
     let unplacedBlocks = 0;
 
-    function isFeasible(day, start, end, teacherId, roomId, groupIds, checkMax = true) {
+    function isFeasible(day, start, end, teacherId, roomId, groupIds, checkMax = true, isLab = false) {
       if (teacherId && h.teacherUnavailableMap.has(teacherId)) {
         const unavail = h.teacherUnavailableMap.get(teacherId);
         const shortDay = day.replace('วัน', '');
@@ -5626,6 +5699,9 @@ const SCHED = (() => {
         const teacher = h.teacherById.get(teacherId);
         const maxH = parseInt(teacher && teacher.max_hours, 10) || 20;
         if ((teacherHours.get(teacherId) || 0) + (end - start + 1) > maxH) return false;
+      }
+      if (activePolicies.length > 0 && !checkCustomPolicySlot(activePolicies, day, start, end, teacherId, isLab, occupiedTeacher)) {
+        return false;
       }
       return true;
     }
@@ -5753,7 +5829,7 @@ const SCHED = (() => {
               for (const slot of daySlots) {
                 const start = slot.start, end = start + dur - 1;
                 for (const rId of candRooms) {
-                  if (isFeasible(slot.day, start, end, cTid, rId, course.groupIds, false)) {
+                  if (isFeasible(slot.day, start, end, cTid, rId, course.groupIds, false, course.isLab)) {
                     const clash = tentative.some(t => t.day === slot.day && Math.max(t.start, start) <= Math.min(t.end, end));
                     if (!clash) {
                       tentative.push({ day: slot.day, start, end, rId, dur });
@@ -5816,7 +5892,8 @@ const SCHED = (() => {
             if (diff > 1 && sorted[idx] !== 4) gapPen += 1000 * (diff - 1);
           }
         });
-        return { score: score - conflicts * 20000 - eveningPen - gapPen, conflicts };
+        const polDelta = computeCustomPolicyFitnessDelta(activePolicies, list, ctx.subjects);
+        return { score: score - conflicts * 20000 - eveningPen - gapPen + polDelta, conflicts };
       };
 
       for (let gen = 1; gen <= GENERATIONS; gen++) {
@@ -8145,6 +8222,309 @@ const SCHED = (() => {
     });
   }
 
+  // ── 6. AI Natural-Language Policy Compiler Modal & Live Verification ──
+  let _lastCompiledPolicy = null;
+
+  function parseThaiPolicyDeterministic(rawText) {
+    const text = String(rawText || '').trim();
+    const id = 'pol_' + Date.now();
+
+    // 1. Max consecutive periods for teacher: "ห้ามครูสอนติดกันเกิน N คาบ"
+    const consecMatch = text.match(/(?:ติดกัน|ต่อเนื่อง).*?(?:เกิน|มากกว่า)\s*(\d+)/i);
+    if (consecMatch || (/ครู/.test(text) && /ติดกัน|ต่อเนื่อง/.test(text))) {
+      const limit = consecMatch ? Math.max(1, parseInt(consecMatch[1], 10)) : 4;
+      return {
+        id,
+        rawText: text,
+        type: 'max_consecutive_teacher',
+        maxConsecutive: limit,
+        summary: `ห้ามครูสอนติดกันเกิน ${limit} คาบต่อวัน`,
+        enabled: true,
+        compiledBy: 'Rule Parser'
+      };
+    }
+
+    // 2. Prefer morning for theory / general: "วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก"
+    if (/เช้าเป็นหลัก|เน้นช่วงเช้า|ทฤษฎี.*เช้า|เช้า.*ทฤษฎี/i.test(text) && !/ห้าม/.test(text)) {
+      return {
+        id,
+        rawText: text,
+        type: 'prefer_morning',
+        subjectScope: 'theory',
+        summary: 'ให้สิทธิ์วิชาทฤษฎีจัดลงช่วงเช้า (คาบ 1–4) เป็นหลัก',
+        enabled: true,
+        compiledBy: 'Rule Parser'
+      };
+    }
+
+    // 3. Ban slot rule: "วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ" / "ห้ามจัดเรียนวันพุธคาบ 8"
+    let day = 'ทั้งหมด';
+    if (/จันทร์/.test(text)) day = 'วันจันทร์';
+    else if (/อังคาร/.test(text)) day = 'วันอังคาร';
+    else if (/พุธ/.test(text)) day = 'วันพุธ';
+    else if (/พฤหัส/.test(text)) day = 'วันพฤหัสบดี';
+    else if (/ศุกร์/.test(text)) day = 'วันศุกร์';
+
+    let periods = [1, 2, 3, 4, 5, 6, 7, 8];
+    const pNums = [...text.matchAll(/คาบ(?:ที่)?\s*(\d+)/g)].map(m => parseInt(m[1], 10)).filter(n => n >= 1 && n <= 10);
+    if (pNums.length > 0) {
+      periods = [...new Set(pNums)];
+    } else if (/เช้า/.test(text)) {
+      periods = [1, 2, 3, 4];
+    } else if (/บ่าย/.test(text)) {
+      periods = [5, 6, 7, 8];
+    }
+
+    let subjectScope = 'all';
+    if (/ปฏิบัติ|แล็บ|lab/i.test(text)) subjectScope = 'lab';
+    else if (/ทฤษฎี|บรรยาย/i.test(text)) subjectScope = 'theory';
+
+    const scopeLabel = subjectScope === 'lab' ? 'วิชาปฏิบัติ' : (subjectScope === 'theory' ? 'วิชาทฤษฎี' : 'ทุกรายวิชา');
+    const periodLabel = pNums.length > 0 ? `คาบ ${periods.join(',')}` : (/เช้า/.test(text) ? 'ช่วงเช้า (1–4)' : (/บ่าย/.test(text) ? 'ช่วงบ่าย (5–8)' : 'ทั้งวัน'));
+
+    return {
+      id,
+      rawText: text,
+      type: 'ban_slot',
+      day,
+      periods,
+      subjectScope,
+      summary: `ห้ามจัด${scopeLabel} ใน${day === 'ทั้งหมด' ? 'ทุกวัน' : day} ${periodLabel}`,
+      enabled: true,
+      compiledBy: 'Rule Parser'
+    };
+  }
+
+  async function compilePolicyFromText(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return null;
+
+    // Try LLM structured compilation first when AI_COPILOT is available, fallback to deterministic parser
+    if (typeof window !== 'undefined' && window.AI_COPILOT && typeof window.AI_COPILOT.callSelectedLLM === 'function') {
+      try {
+        const prompt = `แปลงกฎการจัดตารางสอนภาษาไทยต่อไปนี้เป็น JSON บรรทัดเดียวเท่านั้น (ห้ามมีคำอธิบายเพิ่ม):
+รูปแบบที่รองรับ:
+1) {"type":"ban_slot","day":"วันจันทร์|วันอังคาร|วันพุธ|วันพฤหัสบดี|วันศุกร์|ทั้งหมด","periods":[1,2,3,4],"subjectScope":"all|lab|theory","summary":"สรุปสั้นๆ"}
+2) {"type":"max_consecutive_teacher","maxConsecutive":4,"summary":"สรุปสั้นๆ"}
+3) {"type":"prefer_morning","subjectScope":"theory","summary":"สรุปสั้นๆ"}
+
+กฎที่ผู้ใช้พิมพ์: "${clean}"`;
+        const llmRes = await window.AI_COPILOT.callSelectedLLM([
+          { role: 'system', content: 'You are a strict JSON compiler. Output ONLY valid JSON.' },
+          { role: 'user', content: prompt }
+        ], 180);
+
+        if (llmRes && llmRes.content) {
+          const jsonMatch = llmRes.content.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (parsed && ['ban_slot', 'max_consecutive_teacher', 'prefer_morning'].includes(parsed.type)) {
+              return {
+                id: 'pol_' + Date.now(),
+                rawText: clean,
+                ...parsed,
+                enabled: true,
+                compiledBy: `${llmRes.provider === 'gemini' ? 'Gemini' : 'Groq'} (${llmRes.model})`
+              };
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('LLM policy compile fallback to deterministic parser:', e);
+      }
+    }
+
+    return parseThaiPolicyDeterministic(clean);
+  }
+
+  function countPolicyHits(policy, schedList, subjectsList) {
+    const subjMap = new Map((subjectsList || []).map(s => [s.subject_id, s]));
+    if (policy.type === 'ban_slot') {
+      const pSet = new Set(policy.periods || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      return schedList.filter(s => {
+        if (s.subject_id === 'HOMEROOM') return false;
+        if (policy.day && policy.day !== 'ทั้งหมด' && s.day !== policy.day) return false;
+        const subj = subjMap.get(s.subject_id);
+        const isLab = subj && subj.practice > 0;
+        if (policy.subjectScope === 'lab' && !isLab) return false;
+        if (policy.subjectScope === 'theory' && isLab) return false;
+        for (let p = s.period_start; p <= s.period_end; p++) if (pSet.has(p)) return true;
+        return false;
+      }).length;
+    }
+    if (policy.type === 'max_consecutive_teacher') {
+      const limit = Math.max(1, parseInt(policy.maxConsecutive, 10) || 4);
+      const map = new Map();
+      schedList.forEach(s => {
+        if (!s.teacher_id || s.subject_id === 'HOMEROOM') return;
+        const k = `${s.teacher_id}_${s.day}`;
+        if (!map.has(k)) map.set(k, new Set());
+        for (let p = s.period_start; p <= s.period_end; p++) map.get(k).add(p);
+      });
+      let violations = 0;
+      map.forEach(pSet => {
+        let run = 0;
+        for (let p = 1; p <= 10; p++) {
+          if (pSet.has(p)) { run++; if (run > limit) { violations++; break; } }
+          else run = 0;
+        }
+      });
+      return violations;
+    }
+    // prefer_morning: count morning theory slots
+    return schedList.filter(s => {
+      if (s.subject_id === 'HOMEROOM') return false;
+      const subj = subjMap.get(s.subject_id);
+      const isLab = subj && subj.practice > 0;
+      return !isLab && s.period_start <= 4;
+    }).length;
+  }
+
+  function renderCustomPoliciesList() {
+    const listEl = document.getElementById('policyListContainer');
+    if (!listEl) return;
+    if (_customPolicies.length === 0) {
+      listEl.innerHTML = `<div class="whatif-note" style="padding:10px; text-align:center;">ยังไม่มีกฎที่เปิดใช้งาน ลองพิมพ์กฎภาษาไทยด้านบนแล้วกดทดสอบได้เลยครับ</div>`;
+      return;
+    }
+    listEl.innerHTML = _customPolicies.map(p => `
+      <div class="sub-cand-row" style="gap:10px;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:700; font-size:12.5px;">
+            <span class="sub-tag ${p.enabled !== false ? 'match' : 'other'}" style="margin-left:0; margin-right:6px;">
+              ${p.enabled !== false ? 'เปิดใช้' : 'ปิด'}
+            </span>
+            ${p.summary || p.rawText}
+          </div>
+          <div class="sub-cand-load"><code>${JSON.stringify({ type: p.type, day: p.day, periods: p.periods, scope: p.subjectScope, maxConsecutive: p.maxConsecutive })}</code> · โดย ${p.compiledBy || 'AI'}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button type="button" class="btn btn-ghost btn-xs" onclick="SCHED.toggleCustomPolicy('${p.id}')">
+            ${p.enabled !== false ? 'ปิดชั่วคราว' : 'เปิดใช้'}
+          </button>
+          <button type="button" class="btn btn-danger btn-xs" onclick="SCHED.deleteCustomPolicy('${p.id}')">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function openPolicyCompilerModal() {
+    const modal = document.getElementById('policyCompilerModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    if (_groups.length === 0 || _registrations.length === 0) await loadAllData();
+    renderCustomPoliciesList();
+  }
+
+  function closePolicyCompilerModal() {
+    const modal = document.getElementById('policyCompilerModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function setPolicySampleText(txt) {
+    const inp = document.getElementById('policyInputText');
+    if (inp) inp.value = txt;
+  }
+
+  async function compileAndPreviewPolicy() {
+    const text = document.getElementById('policyInputText')?.value?.trim();
+    const outEl = document.getElementById('policyPreviewBox');
+    if (!text || !outEl) {
+      showToast('warning', 'กรุณาพิมพ์กฎที่ต้องการ', 'เช่น วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ');
+      return;
+    }
+
+    outEl.classList.remove('hidden');
+    outEl.innerHTML = `
+      <div class="skeleton-status-label">
+        <span class="skeleton-pulse-dot"></span>
+        <span>กำลังแปลงภาษาไทยเป็น Constraint Rule และจำลองเทียบผลก่อน-หลังบนข้อมูลจริง...</span>
+      </div>
+      <div class="skeleton-card"><div class="skeleton-line lg"></div><div class="skeleton-line md"></div></div>
+    `;
+    await new Promise(r => setTimeout(r, 25));
+
+    try {
+      if (_groups.length === 0 || _registrations.length === 0) await loadAllData();
+      const compiled = await compilePolicyFromText(text);
+      _lastCompiledPolicy = compiled;
+
+      const seed = parseInt(document.getElementById('sched-seed')?.value, 10) || 1;
+      const ctx = cloneBenchmarkContext();
+      const beforeRes = solveScheduleInMemory(ctx, 'hybrid', seed);
+      const afterRes = solveScheduleInMemory(ctx, 'hybrid', seed, [compiled]);
+
+      const metricLabel = compiled.type === 'prefer_morning'
+        ? 'คาบทฤษฎีช่วงเช้า (ยิ่งมากยิ่งดี)'
+        : (compiled.type === 'max_consecutive_teacher' ? 'เคสครูสอนติดกันเกินกำหนด' : 'คาบที่ฝ่าฝืนกฎใหม่นี้');
+      const beforeHits = countPolicyHits(compiled, beforeRes.schedules, ctx.subjects);
+      const afterHits = countPolicyHits(compiled, afterRes.schedules, ctx.subjects);
+
+      outEl.innerHTML = `
+        <div class="whatif-summary-title">
+          <i class="fas fa-microchip" style="color:#34d399;"></i> แปลงกฎสำเร็จโดย ${compiled.compiledBy}
+        </div>
+        <div class="sub-cand-row" style="margin-bottom:10px;">
+          <div>
+            <strong>${compiled.summary}</strong>
+            <div class="sub-cand-load">Compiled JSON: <code>${JSON.stringify({ type: compiled.type, day: compiled.day, periods: compiled.periods, scope: compiled.subjectScope, maxConsecutive: compiled.maxConsecutive })}</code></div>
+          </div>
+        </div>
+        <div class="whatif-metrics-grid">
+          <div class="whatif-stat"><span>${metricLabel} (ก่อน → หลัง)</span><strong>${beforeHits} → ${afterHits}</strong></div>
+          <div class="whatif-stat"><span>Hard Conflict หลังใช้กฎ</span><strong>${afterRes.hardConflicts} จุด</strong></div>
+          <div class="whatif-stat"><span>เวลาประมวลผลจริง</span><strong>${afterRes.timeMs.toFixed(1)} ms</strong></div>
+          <div class="whatif-stat"><span>Audit Hash ใหม่</span><strong><code>${afterRes.hash}</code></strong></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="SCHED.saveCompiledPolicyOnly()">
+            <i class="fas fa-plus"></i> บันทึกกฎไว้ (ยังไม่จัดตารางใหม่)
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.applyCompiledPolicyAndReschedule()">
+            <i class="fas fa-wand-magic-sparkles"></i> เปิดใช้กฎนี้ &amp; จัดตารางใหม่ทันที
+          </button>
+        </div>
+      `;
+    } catch (err) {
+      outEl.innerHTML = `<div style="color:#f87171;">เกิดข้อผิดพลาด: ${err.message}</div>`;
+    }
+  }
+
+  function saveCompiledPolicyOnly() {
+    if (!_lastCompiledPolicy) return;
+    _customPolicies.push(_lastCompiledPolicy);
+    saveCustomPolicies();
+    _lastCompiledPolicy = null;
+    renderCustomPoliciesList();
+    showToast('success', 'บันทึกกฎใหม่แล้ว', 'กฎนี้จะถูกบังคับใช้ทุกครั้งที่กดจัดตารางอัตโนมัติ (AI)');
+  }
+
+  function applyCompiledPolicyAndReschedule() {
+    if (!_lastCompiledPolicy) return;
+    _customPolicies.push(_lastCompiledPolicy);
+    saveCustomPolicies();
+    _lastCompiledPolicy = null;
+    renderCustomPoliciesList();
+    closePolicyCompilerModal();
+    startAiScheduleWithProgress();
+  }
+
+  function toggleCustomPolicy(id) {
+    const target = _customPolicies.find(p => p.id === id);
+    if (!target) return;
+    target.enabled = target.enabled === false;
+    saveCustomPolicies();
+    renderCustomPoliciesList();
+  }
+
+  function deleteCustomPolicy(id) {
+    _customPolicies = _customPolicies.filter(p => p.id !== id);
+    saveCustomPolicies();
+    renderCustomPoliciesList();
+  }
+
   // ── Presentation Mode: 5-10 Min Pitch Deck & Q&A (Rubric 3.5.5) ──
   let _pitchTimeLeft = 420; // 7:00 minutes default
   let _pitchTimerInterval = null;
@@ -8345,6 +8725,14 @@ const SCHED = (() => {
     openBottleneckModal,
     closeBottleneckModal,
     runBottleneckAdvisor,
+    openPolicyCompilerModal,
+    closePolicyCompilerModal,
+    setPolicySampleText,
+    compileAndPreviewPolicy,
+    saveCompiledPolicyOnly,
+    applyCompiledPolicyAndReschedule,
+    toggleCustomPolicy,
+    deleteCustomPolicy,
     updateManualSpeedupComparison,
     openPresentationModal,
     closePresentationModal,

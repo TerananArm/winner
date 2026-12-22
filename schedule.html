@@ -283,6 +283,10 @@
                 style="font-family:monospace; color:#38bdf8;">รอการตรวจสอบ</strong></span>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openPolicyCompilerModal()"
+              title="พิมพ์กฎการจัดตารางเป็นภาษาไทย แล้วให้ AI แปลงเป็น Rule จริงทันที (AI Policy Compiler)">
+              <i class="fas fa-gavel" style="color:#38bdf8;"></i> ตั้งกฎภาษาคน (AI Policy)
+            </button>
             <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openRippleSwapModal()"
               title="AI ต่อรองสลับคาบแบบลูกโซ่ 1–3 ทอด เมื่อไม่มีช่องว่างตรงๆ (Domino Ripple-Swap)">
               <i class="fas fa-diagram-next" style="color:#38bdf8;"></i> สลับลูกโซ่ (Ripple-Swap)
@@ -1480,6 +1484,56 @@
           <i class="fas fa-rotate"></i> วิเคราะห์และจำลองใหม่
         </button>
         <button type="button" class="btn btn-ghost" onclick="SCHED.closeBottleneckModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: AI Natural-Language Policy Compiler ── -->
+  <div class="modal-overlay hidden" id="policyCompilerModal">
+    <div class="modal bench-modal-dialog" style="max-width: 860px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#38bdf8; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-gavel"></i> AI Policy Compiler — พิมพ์กฎภาษาไทย ➜ กติกาจัดตารางจริง
+          </div>
+          <div class="bench-subtitle">
+            พิมพ์กฎเฉพาะของสถานศึกษาเป็นภาษาไทย ระบบจะแปลงเป็น Constraint Rule และพิสูจน์ผลก่อน-หลังบนข้อมูลจริงทันที
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closePolicyCompilerModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="bench-meta-row" style="margin-top:0;">
+          <button type="button" class="btn btn-ghost btn-xs" onclick="SCHED.setPolicySampleText('วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ')">
+            ตัวอย่าง 1: วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ
+          </button>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="SCHED.setPolicySampleText('ห้ามครูสอนติดกันเกิน 4 คาบ')">
+            ตัวอย่าง 2: ห้ามครูสอนติดกันเกิน 4 คาบ
+          </button>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="SCHED.setPolicySampleText('วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก')">
+            ตัวอย่าง 3: วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก
+          </button>
+        </div>
+
+        <div class="bench-controls-bar" style="margin-bottom:10px;">
+          <input type="text" id="policyInputText" class="bench-input" style="flex:1; min-width:260px;"
+            placeholder="พิมพ์กฎภาษาไทย เช่น วันศุกร์บ่ายห้ามจัดวิชาปฏิบัติ หรือ ห้ามครูสอนติดกันเกิน 4 คาบ..." />
+          <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.compileAndPreviewPolicy()">
+            <i class="fas fa-microchip"></i> แปลงกฎ &amp; ทดสอบผลจริง
+          </button>
+        </div>
+
+        <div id="policyPreviewBox" class="whatif-result-box hidden"></div>
+
+        <div style="margin-top:14px;">
+          <div class="whatif-summary-title"><i class="fas fa-list-check"></i> กฎที่บันทึกไว้ในระบบ (มีผลทันทีเมื่อกดจัดตาราง AI)</div>
+          <div id="policyListContainer" class="sub-cands-list"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closePolicyCompilerModal()">ปิด</button>
       </div>
     </div>
   </div>
