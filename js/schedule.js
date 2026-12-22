@@ -7257,11 +7257,23 @@ const SCHED = (() => {
       const candRooms = [s.room_id, ...validRooms.filter(r => r !== s.room_id)].filter(r => r && r !== closedRoomId);
 
       const slots = [];
-      if (isPrimary && preferredTarget && preferredTarget.day && preferredTarget.start) {
-        const pEnd = preferredTarget.start + dur - 1;
-        if (!(preferredTarget.start <= 4 && pEnd > 4) && pEnd <= 8) {
-          candRooms.forEach(rId => slots.push({ day: preferredTarget.day, start: preferredTarget.start, end: pEnd, room_id: rId }));
-        }
+      const isSameAsOriginal = (d, st, rId) => (d === s.day && st === s.period_start && rId === s.room_id);
+
+      if (isPrimary && preferredTarget && (preferredTarget.day || preferredTarget.start)) {
+        const targetDays = preferredTarget.day ? [preferredTarget.day] : DAYS;
+        const targetStarts = preferredTarget.start ? [preferredTarget.start] : [1, 2, 3, 4, 5, 6, 7, 8];
+        targetDays.forEach(d => {
+          targetStarts.forEach(st => {
+            const pEnd = st + dur - 1;
+            if ((st <= 4 && pEnd > 4) || pEnd > 8) return;
+            candRooms.forEach(rId => {
+              if (!isSameAsOriginal(d, st, rId)) {
+                slots.push({ day: d, start: st, end: pEnd, room_id: rId });
+              }
+            });
+          });
+        });
+        return slots;
       }
 
       const daySlots = h.daytimeSlots
@@ -7280,7 +7292,11 @@ const SCHED = (() => {
 
       daySlots.forEach(sl => {
         const st = sl.start, en = st + dur - 1;
-        candRooms.forEach(rId => slots.push({ day: sl.day, start: st, end: en, room_id: rId }));
+        candRooms.forEach(rId => {
+          if (!(sl.day === s.day && st === s.period_start)) {
+            slots.push({ day: sl.day, start: st, end: en, room_id: rId });
+          }
+        });
       });
       return slots;
     };
@@ -7438,7 +7454,7 @@ const SCHED = (() => {
         return;
       }
 
-      const pref = (targetDay && targetPeriod) ? { day: targetDay, start: targetPeriod } : null;
+      const pref = (targetDay || targetPeriod) ? { day: targetDay || null, start: targetPeriod || null } : null;
       const result = findDominoRippleChain(rows, sourceIdx, h, null, null, null, pref);
       const elapsed = performance.now() - t0;
 
