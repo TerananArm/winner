@@ -543,7 +543,11 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon {
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
 .form-select { appearance: none; cursor: pointer; }
-.form-select option { background: #1a2035; color: var(--text-primary); }
+.form-select option,
+select option { background: #1a2035; color: #f8fafc; }
+[data-theme="light"] select { color-scheme: light; }
+[data-theme="light"] .form-select option,
+[data-theme="light"] select option { background: #ffffff !important; color: #0f172a !important; }
 .form-number { -moz-appearance: textfield; }
 .form-number::-webkit-inner-spin-button,
 .form-number::-webkit-outer-spin-button { -webkit-appearance: none; }
