@@ -673,24 +673,24 @@
 /* ── AI Progress Modal (เกณฑ์ 3.5.2 ก) ── */
 .ai-progress-bar-wrap {
   width: 100%;
-  height: 8px;
+  height: 10px;
   background: #1e293b;
-  border-radius: 4px;
+  border-radius: 999px;
   overflow: hidden;
   position: relative;
 }
 
 .ai-progress-bar-fill {
   height: 100%;
-  background: #2563eb;
-  transition: width 0.35s ease;
-  border-radius: 4px;
+  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
+  transition: width 0.3s ease;
+  border-radius: 999px;
 }
 
 .ai-steps-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ai-step-item {
@@ -698,28 +698,58 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: #64748b;
-  padding: 8px 12px;
-  border-radius: 8px;
+  line-height: 1.4;
+  color: #94a3b8;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
   background: rgba(255, 255, 255, 0.02);
-  transition: all 0.25s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .ai-step-item.active {
   color: #38bdf8;
-  background: rgba(56, 189, 248, 0.08);
-  border-left: 3px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.10);
+  border-color: rgba(56, 189, 248, 0.32);
+  box-shadow: inset 3px 0 0 #38bdf8;
 }
 
 .ai-step-item.done {
   color: #34d399;
-  background: rgba(16, 185, 129, 0.06);
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.26);
 }
 
 .ai-step-item .step-icon {
   font-size: 14px;
-  width: 18px;
-  text-align: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="light"] .ai-progress-bar-wrap {
+  background: #e2e8f0;
+}
+[data-theme="light"] .ai-step-item {
+  color: #475569;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+[data-theme="light"] .ai-step-item.active {
+  color: #0369a1;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  box-shadow: inset 3px 0 0 #0284c7;
+  font-weight: 600;
+}
+[data-theme="light"] .ai-step-item.done {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  font-weight: 500;
 }
 
 /* ── Dataset Simulation List (เกณฑ์ 3.5.3 A) ── */
