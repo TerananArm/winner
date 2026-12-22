@@ -414,6 +414,28 @@
   color: #38bdf8;
 }
 
+[data-theme="light"] .student-search-results {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14) !important;
+}
+
+[data-theme="light"] .student-search-item {
+  color: #0f172a !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+[data-theme="light"] .student-search-item:hover {
+  background: #eff6ff !important;
+  color: #1366cb !important;
+}
+
+[data-theme="light"] .student-search-item .badge-ghost {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
 /* ── Decision-Making KPIs (เกณฑ์ 3.5.3 C) ── */
 .sched-kpi-grid {
   display: grid;
