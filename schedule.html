@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จัดการตารางสอน – EduSched AI</title>
+  <meta name="description" content="ระบบจัดการตารางเรียนและตารางสอน จัดตารางอัตโนมัติด้วย AI" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/schedule.css" />
+  <link rel="stylesheet" href="css/ai-copilot.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+  <!-- Background Glow Orbs -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-wrapper">
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+      <a href="index.html" class="sidebar-logo">
+        <div class="sidebar-logo-icon"><img src="assets/icons/logo.svg" alt="EduSched AI" class="logo-svg"></div>
+        <div class="sidebar-logo-text">
+          <div class="brand">EduSched AI</div>
+          <div class="sub">ระบบจัดตารางสอน</div>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">เมนูหลัก</span>
+        <a href="index.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/dashboard.svg" alt="" class="nav-svg-icon"></span>แดชบอร์ด
+        </a>
+        <a href="schedule.html" class="nav-item active">
+          <span class="nav-icon"><img src="assets/icons/schedule.svg" alt="" class="nav-svg-icon"></span>ตารางสอน
+        </a>
+
+        <span class="nav-section-label">ข้อมูลพื้นฐาน</span>
+        <a href="rooms.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/room.svg" alt="" class="nav-svg-icon"></span>ห้องเรียน
+        </a>
+        <a href="groups.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/group.svg" alt="" class="nav-svg-icon"></span>กลุ่มนักเรียน
+        </a>
+        <a href="students.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/student.svg" alt="" class="nav-svg-icon"></span>นักเรียน
+        </a>
+        <a href="teachers.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/teacher.svg" alt="" class="nav-svg-icon"></span>อาจารย์
+        </a>
+        <a href="subjects.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/subject.svg" alt="" class="nav-svg-icon"></span>รายวิชา
+        </a>
+
+        <span class="nav-section-label">การจัดการ</span>
+        <a href="teaching-load.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/teaching-load.svg" alt="" class="nav-svg-icon"></span>ภาระงานสอน
+        </a>
+        <a href="registration.html" class="nav-item">
+          <span class="nav-icon"><img src="assets/icons/registration.svg" alt=""
+              class="nav-svg-icon"></span>ข้อมูลการลงทะเบียน
+        </a>
+        <a href="help.html" class="nav-item"><span class="nav-icon"><img src="assets/icons/help.svg" alt=""
+              class="nav-svg-icon"></span>คู่มือการใช้งาน</a>
+      </nav>
+
+    </aside>
+
+    <!-- ── Main Content Area ── -->
+    <div class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-title" style="display:flex;align-items:center;gap:8px;">
+          <span style="display:inline-block;width:3px;height:16px;background:#ef4444;border-radius:2px;"></span>
+          จัดการตารางสอน
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="page-content sched-page-container">
+        <!-- ── Page Header matching user screenshot ── -->
+        <div class="sched-header-section">
+          <a href="index.html" class="back-btn" title="กลับหน้าแดชบอร์ด">
+            <i class="fas fa-chevron-left"></i>
+          </a>
+          <div class="sched-header-titles">
+            <h1 class="sched-title">จัดการตารางสอน</h1>
+            <p class="sched-subtitle">จัดการตารางเรียนและตารางสอนทั้งหมด</p>
+          </div>
+        </div>
+
+        <!-- ── Controls Card Toolbar ── -->
+        <div class="sched-controls-row">
+          <!-- Top Tier: Filter & Target Selection -->
+          <div class="sched-controls-top">
+            <div class="sched-left-filters">
+              <div class="sched-filter-item">
+                <label class="sched-filter-label" for="sched-view-type">
+                  <i class="fas fa-layer-group"></i> มุมมอง (View)
+                </label>
+                <select class="sched-select-input" id="sched-view-type" onchange="SCHED.onViewTypeChange()">
+                  <option value="student">กลุ่มเรียน (Student Group)</option>
+                  <option value="student_lookup">🔍 ค้นหารายบุคคล (Student Lookup)</option>
+                  <option value="teacher">ครูผู้สอน (Teacher)</option>
+                  <option value="room">ห้องเรียน (Room)</option>
+                  <option value="subject">รายวิชา (Subject)</option>
+                </select>
+              </div>
+
+              <div class="sched-filter-item" id="sched-target-wrapper">
+                <label class="sched-filter-label" id="sched-target-label" for="sched-target-select">
+                  <i class="fas fa-bullseye"></i> กลุ่มเรียน (Group)
+                </label>
+                <select class="sched-select-input" id="sched-target-select" onchange="SCHED.onTargetChange()"
+                  style="min-width: 240px;">
+                  <option value="">-- เลือกกลุ่มเรียน --</option>
+                </select>
+              </div>
+
+              <!-- Student Individual Lookup Box -->
+              <div class="sched-filter-item hidden" id="sched-student-lookup-wrap">
+                <label class="sched-filter-label" for="sched-student-search">
+                  <i class="fas fa-user-tag"></i> ค้นหารหัสนักเรียน / ชื่อ
+                </label>
+                <div style="position:relative;">
+                  <input type="text" class="sched-select-input" id="sched-student-search"
+                    placeholder="พิมพ์รหัสหรือชื่อนักเรียน..." oninput="SCHED.onStudentSearch(this.value)"
+                    style="min-width: 260px; padding-left: 34px;" />
+                  <i class="fas fa-search"
+                    style="position:absolute; left:12px; top:12px; color:#64748b; font-size:12px;"></i>
+                  <div id="sched-student-results" class="student-search-results hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Top Right: Seed Staging -->
+            <div class="sched-top-right admin-only">
+              <div class="sched-seed-wrapper" title="Seed สุ่มรูปแบบการจัดตาราง">
+                <i class="fas fa-dice" style="color:var(--primary-light); font-size:13px;"></i>
+                <span class="seed-title">Seed</span>
+                <input type="number" id="sched-seed" value="1" min="1" max="99999" class="seed-num-input"
+                  oninput="SCHED.onSeedChange()" onchange="SCHED.onSeedChange()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtle Divider Line -->
+          <div class="sched-controls-divider admin-only"></div>
+
+          <!-- Bottom Tier: Actions Toolbar Organized Logically -->
+          <div class="sched-right-actions">
+            <!-- Group 1: Creation & AI -->
+            <div class="sched-action-group sched-create-group admin-only">
+              <!-- ตรวจความพร้อมก่อนจัด (Pre-Validation) -->
+              <button class="sched-action-btn btn-sched-import" onclick="SCHED.validateBeforeSchedule()"
+                title="ตรวจความครบถ้วน ความจุ รหัสซ้ำ และเพดานชั่วโมงครูก่อนจัดตาราง">
+                <i class="fas fa-clipboard-check" style="color:#38bdf8;"></i> ตรวจความพร้อม
+              </button>
+
+              <!-- จัดตารางอัตโนมัติ (AI) -->
+              <button class="sched-action-btn btn-sched-ai" id="btn-auto-sched"
+                onclick="SCHED.startAiScheduleWithProgress()" title="ประมวลผลจัดตารางสอนอัตโนมัติตามข้อมูลจริง">
+                <i class="fas fa-wand-magic-sparkles"></i> จัดตารางอัตโนมัติ (AI)
+              </button>
+
+              <!-- + เพิ่มรายวิชา -->
+              <button class="sched-action-btn btn-sched-add" onclick="SCHED.openAddModal()" title="เพิ่มรายวิชาในตาราง">
+                <i class="fas fa-plus"></i> เพิ่มรายวิชา
+              </button>
+            </div>
+
+            <div class="sched-action-divider admin-only"></div>
+
+            <!-- Group 2: Document & Utility Tools -->
+            <div class="sched-action-group sched-utility-group">
+              <!-- พิมพ์ตาราง -->
+              <button class="sched-action-btn btn-sched-print" onclick="SCHED.printSchedule()" title="พิมพ์ตารางสอน">
+                <i class="fas fa-print"></i> พิมพ์
+              </button>
+
+              <!-- ตารางสรุปรวม -->
+              <button class="sched-action-btn btn-sched-export btn-sched-master" onclick="SCHED.openMasterModal()"
+                title="ดูตารางสรุปรวมทั้งหมด">
+                <i class="fas fa-table-cells-large"></i> ตารางรวม
+              </button>
+
+              <!-- ส่งออก Excel -->
+              <button class="sched-action-btn btn-sched-export btn-sched-excel" onclick="SCHED.exportExcel()"
+                title="ส่งออกตารางเป็น Excel">
+                <i class="fas fa-file-excel excel-icon"></i> ส่งออก
+              </button>
+
+              <!-- นำเข้า Excel -->
+              <button class="sched-action-btn btn-sched-import admin-only" onclick="SCHED.openImportModal()"
+                title="นำเข้าข้อมูลจาก Excel">
+                <i class="fas fa-file-import import-icon"></i> นำเข้า
+              </button>
+
+              <!-- ล้างตาราง -->
+              <button class="sched-action-btn btn-sched-clear admin-only" onclick="SCHED.openClearModal()" title="ล้างตารางสอน">
+                <i class="fas fa-trash-can"></i> ล้างตาราง
+              </button>
+            </div>
+
+            <!-- Hidden file input for Excel import -->
+            <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" style="display:none;"
+              onchange="SCHED.handleExcelFile(event)" />
+          </div>
+        </div>
+
+        <!-- ── Student Profile Tag (Shown when student lookup is active) ── -->
+        <div id="studentProfileBanner" class="student-profile-banner hidden">
+          <div class="sp-avatar"><i class="fas fa-user-graduate"></i></div>
+          <div class="sp-details">
+            <div class="sp-name" id="spStudentName">-</div>
+            <div class="sp-meta" id="spStudentMeta">-</div>
+          </div>
+          <div class="sp-badge" id="spStudentCondition">ปกติ</div>
+        </div>
+
+        <!-- ── Decision-Making KPIs (เกณฑ์ 3.5.3 C) ── -->
+        <div class="sched-kpi-grid" id="schedKpiGrid">
+          <div class="kpi-card">
+            <div class="kpi-icon icon-teal"><i class="fas fa-door-open"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-val" id="kpi-room-rate">0%</div>
+              <div class="kpi-lbl">อัตราการใช้ห้องเรียน</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon icon-blue"><i class="fas fa-calendar-check"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-val" id="kpi-scheduled-hours">0 คาบ</div>
+              <div class="kpi-lbl">คาบที่จัดสอนทั้งหมด</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon icon-purple"><i class="fas fa-scale-balanced"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-val" id="kpi-teacher-avg">0 คาบ/ท่าน</div>
+              <div class="kpi-lbl">ชั่วโมงสอนเฉลี่ยของครู</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon icon-amber"><i class="fas fa-shuffle"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-val" id="kpi-parallel-count">0 วิชา</div>
+              <div class="kpi-lbl">วิชาเรียนร่วม/คู่ขนานสำเร็จ</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Conflict Validation Evidence Badge (เกณฑ์ 3.5.1 ก & 3.5.3 B & 3.5.4) ── -->
+        <div class="conflict-summary-card" id="conflictSummaryCard">
+          <div class="conflict-status-badge" id="conflictStatusBadge">
+            <i class="fas fa-spinner fa-spin"></i> กำลังตรวจสอบข้อมูลจากฐานข้อมูลจริง...
+          </div>
+          <div class="conflict-metrics-row">
+            <span class="metric-item"><i class="fas fa-chalkboard-user"></i> ครูซ้ำซ้อน: <strong
+                id="cnt-teacher-conflict">0 จุด</strong></span>
+            <span class="metric-item"><i class="fas fa-door-closed"></i> ห้องเรียนชน: <strong id="cnt-room-conflict">0
+                จุด</strong></span>
+            <span class="metric-item"><i class="fas fa-users"></i> กลุ่มเรียนชน: <strong id="cnt-group-conflict">0
+                จุด</strong></span>
+            <span class="metric-item"><i class="fas fa-business-time"></i> เกินชั่วโมงครู: <strong
+                id="cnt-overload-conflict">0 คน</strong></span>
+            <span class="metric-item"><i class="fas fa-battery-quarter"></i> ภาระสอนน้อย: <strong
+                id="cnt-underload-conflict">0 คน</strong></span>
+            <span class="metric-item"><i class="fas fa-fingerprint"></i> Audit Hash: <strong id="sched-audit-hash"
+                style="font-family:monospace; color:#38bdf8;">รอการตรวจสอบ</strong></span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openPriorityModal()"
+              title="ดูปัจจัยและลำดับความสำคัญ 5 ระดับในการจัดตาราง (เกณฑ์ 3.5.3 A)">
+              <i class="fas fa-layer-group" style="color:#fbbf24;"></i> ปัจจัย & ลำดับความสำคัญ
+            </button>
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openAiArchitectureModal()"
+              title="ดูสถาปัตยกรรม Agentic AI (Plan-Act-Check-Explain) (เกณฑ์ 3.5.4)">
+              <i class="fas fa-diagram-project" style="color:#38bdf8;"></i> สถาปัตยกรรม AI
+            </button>
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openBenchmarkModal()"
+              title="รันเปรียบเทียบ Random vs Greedy First-Fit vs Hybrid AI บนข้อมูลจริงจาก Supabase">
+              <i class="fas fa-chart-column" style="color:#34d399;"></i> Benchmark ข้อมูลจริง
+            </button>
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openAuditModal()"
+              title="ตรวจสอบหลักฐานข้อขัดแย้งโดยละเอียด">
+              <i class="fas fa-magnifying-glass-chart"></i> รายละเอียดการตรวจสอบ
+            </button>
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openLlmModal()"
+              title="รายงานสรุปผู้บริหารเชิงลึกโดย AI">
+              <i class="fas fa-wand-magic-sparkles" style="color:#c084fc;"></i> LLM วิเคราะห์เชิงลึก
+            </button>
+          </div>
+        </div>
+
+        <!-- ── Official Printable Document Header (shown ONLY in Print preview/PDF) ── -->
+        <div class="print-doc-header" id="print-doc-header">
+          <div class="print-header-top">
+            <div class="print-logo-box">
+              <div class="print-logo-badge">🎓</div>
+              <div class="print-school-titles">
+                <div class="print-school-name">วิทยาลัยและสถาบันการศึกษา – ฝ่ายวิชาการและแผนการเรียนการสอน</div>
+                <h1 class="print-doc-title" id="print-doc-main-title">ตารางเรียน – ประจำภาคเรียนที่ 1 ปีการศึกษา 2568
+                </h1>
+              </div>
+            </div>
+            <div class="print-doc-meta-badge">
+              <span id="print-doc-date">พิมพ์เมื่อ: 27 ต.ค. 2568</span>
+            </div>
+          </div>
+
+          <div class="print-info-grid">
+            <div class="print-info-item">
+              <span class="info-k" id="print-info-k1">กลุ่มเรียน:</span>
+              <strong class="info-v" id="print-info-v1">-</strong>
+            </div>
+            <div class="print-info-item">
+              <span class="info-k" id="print-info-k2">ครูที่ปรึกษา / ผู้สอน:</span>
+              <strong class="info-v" id="print-info-v2">-</strong>
+            </div>
+            <div class="print-info-item">
+              <span class="info-k" id="print-info-k3">ข้อมูลเพิ่มเติม:</span>
+              <strong class="info-v" id="print-info-v3">-</strong>
+            </div>
+            <div class="print-info-item">
+              <span class="info-k" id="print-info-k4">รวมจำนวนคาบเรียน:</span>
+              <strong class="info-v" id="print-info-v4">- คาบ/สัปดาห์</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile horizontal scroll hint (shown ONLY on small screens) -->
+        <div class="mobile-scroll-hint">
+          <i class="fas fa-arrows-left-right"></i> ปัดซ้าย-ขวาเพื่อดูตารางทั้งหมด
+        </div>
+
+        <!-- ── Timetable Card Container (Matching screenshot exact dark card) ── -->
+        <div class="timetable-main-card">
+          <!-- Empty State Panel (if no target selected or no schedule) -->
+          <div id="sched-empty-panel" class="sched-empty-panel hidden">
+            <div class="sched-empty-icon">
+              <i class="fa-regular fa-calendar-days"></i>
+            </div>
+            <h2 class="sched-empty-title">ยังไม่มีข้อมูลตารางสอน</h2>
+            <p class="sched-empty-desc" id="sched-empty-desc">
+              เลือกข้อมูลที่ต้องการแสดงเพื่อดูตาราง หรือกดปุ่ม <strong>"จัดตารางอัตโนมัติ (AI)"</strong>
+            </p>
+            <button class="sched-action-btn btn-sched-ai" onclick="SCHED.generateAutoSchedule()">
+              <i class="fas fa-calendar-check"></i> จัดตารางอัตโนมัติ (AI)
+            </button>
+          </div>
+
+          <!-- The Table Grid -->
+          <table class="timetable-grid" id="timetable-grid">
+            <thead>
+              <!-- Row 1: Times -->
+              <tr>
+                <th class="col-time-day">เวลา</th>
+                <th class="col-period-0 assembly-column col-assembly">07:45 - 08:00</th>
+                <th class="col-period">08:00 - 09:00</th>
+                <th class="col-period">09:00 - 10:00</th>
+                <th class="col-period">10:00 - 11:00</th>
+                <th class="col-period">11:00 - 12:00</th>
+                <th class="col-lunch">12:00 - 13:00</th>
+                <th class="col-period">13:00 - 14:00</th>
+                <th class="col-period">14:00 - 15:00</th>
+                <th class="col-period">15:00 - 16:00</th>
+                <th class="col-period">16:00 - 17:00</th>
+                <th class="col-period">17:00 - 18:00</th>
+                <th class="col-period">18:00 - 19:00</th>
+              </tr>
+              <!-- Row 2: Periods, Assembly & Lunch -->
+              <tr>
+                <th class="col-time-day">วัน/คาบ</th>
+                <th class="col-period-0 assembly-column col-assembly">เข้าแถว</th>
+                <th class="col-period">1</th>
+                <th class="col-period">2</th>
+                <th class="col-period">3</th>
+                <th class="col-period">4</th>
+                <!-- Lunch break column in header -->
+                <th class="lunch-column col-lunch">พัก</th>
+                <th class="col-period">5</th>
+                <th class="col-period">6</th>
+                <th class="col-period">7</th>
+                <th class="col-period">8</th>
+                <th class="col-period">9</th>
+                <th class="col-period">10</th>
+              </tr>
+            </thead>
+            <tbody id="timetable-tbody">
+              <!-- Dynamically rendered via js/schedule.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ── Official Printable Document Footer (Signatures) ── -->
+        <div class="print-doc-footer" id="print-doc-footer">
+          <div class="print-signatures">
+            <div class="print-sign-col">
+              <div class="sign-line">ลงชื่อ............................................................</div>
+              <div class="sign-name" id="print-sign-name-1">(
+                ............................................................ )</div>
+              <div class="sign-role" id="print-sign-role-1">ครูที่ปรึกษา / ครูผู้สอน</div>
+            </div>
+            <div class="print-sign-col">
+              <div class="sign-line">ลงชื่อ............................................................</div>
+              <div class="sign-name">( ............................................................ )</div>
+              <div class="sign-role">หัวหน้างานพัฒนาหลักสูตรการเรียนการสอน</div>
+            </div>
+            <div class="print-sign-col">
+              <div class="sign-line">ลงชื่อ............................................................</div>
+              <div class="sign-name">( ............................................................ )</div>
+              <div class="sign-role">รองผู้อำนวยการฝ่ายวิชาการ</div>
+            </div>
+          </div>
+          <div class="print-footer-sub">
+            <span>ระบบบริหารจัดการตารางเรียนตารางสอน EduSched AI</span>
+            <span>เอกสารนี้ออกโดยระบบคอมพิวเตอร์ มีผลสมบูรณ์เมื่อมีลายมือชื่อรับรอง</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Add / Edit Manual Slot ── -->
+  <div class="modal-overlay hidden" id="schedAddModal">
+    <div class="modal" style="max-width: 540px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--primary-light);">
+          <i class="fas fa-calendar-plus"></i> เพิ่มรายวิชาในตารางสอน
+        </div>
+        <button class="modal-close" onclick="SCHED.closeAddModal()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="form-grid" style="gap:16px;">
+        <div class="form-group">
+          <label class="form-label" for="modal-subj">รายวิชา (Subject) <span>*</span></label>
+          <select class="form-select" id="modal-subj"></select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="modal-teacher">ครูผู้สอน (Teacher) <span>*</span></label>
+            <select class="form-select" id="modal-teacher"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-room">ห้องเรียน (Room) <span>*</span></label>
+            <select class="form-select" id="modal-room"></select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="modal-group">กลุ่มเรียน (Group) <span>*</span></label>
+            <select class="form-select" id="modal-group"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-day">วัน (Day) <span>*</span></label>
+            <select class="form-select" id="modal-day">
+              <option value="วันจันทร์">วันจันทร์</option>
+              <option value="วันอังคาร">วันอังคาร</option>
+              <option value="วันพุธ">วันพุธ</option>
+              <option value="วันพฤหัสบดี">วันพฤหัสบดี</option>
+              <option value="วันศุกร์">วันศุกร์</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="modal-start">คาบเริ่มต้น <span>*</span></label>
+            <select class="form-select" id="modal-start">
+              <option value="0">07:45 - 08:00 (กิจกรรม/Homeroom)</option>
+              <option value="1">คาบ 1 (08:00 - 09:00)</option>
+              <option value="2">คาบ 2 (09:00 - 10:00)</option>
+              <option value="3">คาบ 3 (10:00 - 11:00)</option>
+              <option value="4">คาบ 4 (11:00 - 12:00)</option>
+              <option value="5">คาบ 5 (13:00 - 14:00)</option>
+              <option value="6">คาบ 6 (14:00 - 15:00)</option>
+              <option value="7">คาบ 7 (15:00 - 16:00)</option>
+              <option value="8">คาบ 8 (16:00 - 17:00)</option>
+              <option value="9">คาบ 9 (17:00 - 18:00)</option>
+              <option value="10">คาบ 10 (18:00 - 19:00)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-end">คาบสิ้นสุด <span>*</span></label>
+            <select class="form-select" id="modal-end">
+              <option value="0">07:45 - 08:00 (กิจกรรม/Homeroom)</option>
+              <option value="1">คาบ 1 (08:00 - 09:00)</option>
+              <option value="2">คาบ 2 (09:00 - 10:00)</option>
+              <option value="3">คาบ 3 (10:00 - 11:00)</option>
+              <option value="4">คาบ 4 (11:00 - 12:00)</option>
+              <option value="5">คาบ 5 (13:00 - 14:00)</option>
+              <option value="6">คาบ 6 (14:00 - 15:00)</option>
+              <option value="7">คาบ 7 (15:00 - 16:00)</option>
+              <option value="8">คาบ 8 (16:00 - 17:00)</option>
+              <option value="9">คาบ 9 (17:00 - 18:00)</option>
+              <option value="10">คาบ 10 (18:00 - 19:00)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top:20px;">
+        <button class="btn btn-ghost" onclick="SCHED.closeAddModal()">ยกเลิก</button>
+        <button class="btn btn-primary" id="btn-save-slot" onclick="SCHED.saveManualSlot()">
+          <i class="fas fa-floppy-disk"></i> บันทึก
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Slot Detail & Delete ── -->
+  <div class="modal-overlay hidden" id="slotDetailModal">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--cyan);">
+          <i class="fas fa-circle-info"></i> รายละเอียดคาบเรียน
+        </div>
+        <button class="modal-close" onclick="SCHED.closeSlotDetail()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="slot-detail-body" style="margin: 16px 0; font-size:13.5px;"></div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="SCHED.closeSlotDetail()">ปิด</button>
+        <button class="btn btn-danger" onclick="SCHED.deleteActiveSlot()">
+          <i class="fas fa-trash"></i> ลบคาบนี้
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Clear Schedule Confirmation ── -->
+  <div class="modal-overlay hidden" id="clearSchedModal">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--danger);">
+          <i class="fas fa-triangle-exclamation"></i> ยืนยันการล้างตารางสอน
+        </div>
+        <button class="modal-close" onclick="SCHED.closeClearModal()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13.5px;line-height:1.6;margin:12px 0 18px;">
+        เลือกขอบเขตข้อมูลที่ต้องการลบ การกระทำนี้ไม่สามารถย้อนกลับได้
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-ghost" style="justify-content:flex-start;padding:10px 14px;font-size:13px;"
+          onclick="SCHED.confirmClearSchedule(true)">
+          <i class="fas fa-user-xmark" style="color:var(--warning);margin-right:8px;"></i>
+          ล้างเฉพาะกลุ่มที่เลือกปัจจุบัน
+        </button>
+        <button class="btn btn-danger" style="justify-content:flex-start;padding:10px 14px;font-size:13px;"
+          onclick="SCHED.confirmClearSchedule(false)">
+          <i class="fas fa-trash-can" style="margin-right:8px;"></i>
+          ล้างข้อมูลตารางสอนทั้งหมดทั้งระบบ
+        </button>
+      </div>
+      <div class="modal-footer" style="margin-top:18px;">
+        <button class="btn btn-ghost" onclick="SCHED.closeClearModal()">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: AI Calculation Progress (เกณฑ์ 3.5.2 ก - 5 คะแนนเต็ม) ── -->
+  <div class="modal-overlay hidden" id="aiProgressModal">
+    <div class="modal" style="max-width: 500px; text-align: left;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--primary-light);">
+          <i class="fas fa-wand-magic-sparkles"></i> AI จัดตารางอัตโนมัติ (Constraint Engine)
+        </div>
+      </div>
+      <div style="padding: 10px 0;">
+        <div class="ai-progress-bar-wrap">
+          <div class="ai-progress-bar-fill" id="aiProgressBarFill" style="width: 0%;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:#94a3b8; margin: 6px 0 16px;">
+          <span id="aiProgressPercent">0%</span>
+          <span id="aiProgressElapsed">0.0s</span>
+        </div>
+
+        <!-- Steps Checklist -->
+        <div class="ai-steps-list">
+          <div class="ai-step-item" id="aiStep1">
+            <div class="step-icon"><i class="fas fa-circle-notch fa-spin"></i></div>
+            <div class="step-text">1. ตรวจสอบข้อมูลนำเข้าและข้อจำกัด (Pre-validation)</div>
+          </div>
+          <div class="ai-step-item" id="aiStep2">
+            <div class="step-icon"><i class="far fa-circle"></i></div>
+            <div class="step-text">2. จับคู่วิชาเรียนร่วมและกลุ่มเรียนคู่ขนาน (Parallel Groups)</div>
+          </div>
+          <div class="ai-step-item" id="aiStep3">
+            <div class="step-icon"><i class="far fa-circle"></i></div>
+            <div class="step-text">3. ประมวลผล Constraint Satisfaction & Heuristic Search</div>
+          </div>
+          <div class="ai-step-item" id="aiStep4">
+            <div class="step-icon"><i class="far fa-circle"></i></div>
+            <div class="step-text">4. ตรวจสอบความถูกต้องและยืนยันข้อขัดแย้งเป็น 0 (Audit)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top:16px;">
+        <button class="btn btn-ghost" id="btnCancelAi" onclick="SCHED.cancelAiCalculation()">
+          <i class="fas fa-ban"></i> ยกเลิก
+        </button>
+        <button class="btn btn-primary hidden" id="btnRetryAi" onclick="SCHED.startAiScheduleWithProgress()">
+          <i class="fas fa-rotate-right"></i> ลองใหม่
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Conflict Audit Details (เกณฑ์ 3.5.1 ก & 3.5.3 B) ── -->
+  <div class="modal-overlay hidden" id="auditModal">
+    <div class="modal" style="max-width: 620px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--success);">
+          <i class="fas fa-certificate"></i> รายงานการตรวจสอบข้อขัดแย้ง (Conflict Audit Report)
+        </div>
+        <button class="modal-close" onclick="SCHED.closeAuditModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div id="auditModalContent" style="margin: 16px 0; max-height: 400px; overflow-y: auto;">
+        <!-- Filled by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="SCHED.closeAuditModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Pre-Validation Check (เกณฑ์ 3.5.3 A) ── -->
+  <div class="modal-overlay hidden" id="preValidationModal">
+    <div class="modal" style="max-width: 580px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--cyan);">
+          <i class="fas fa-clipboard-check"></i> ตรวจความพร้อมของข้อมูลก่อนคำนวณ
+        </div>
+        <button class="modal-close" onclick="SCHED.closePreValidationModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div id="preValidationContent" style="margin: 16px 0; max-height: 380px; overflow-y: auto;">
+        <!-- Filled by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="SCHED.closePreValidationModal()">ปิด</button>
+        <button class="btn btn-primary" onclick="SCHED.closePreValidationModal(); SCHED.startAiScheduleWithProgress();">
+          <i class="fas fa-wand-magic-sparkles"></i> เริ่มจัดตารางอัตโนมัติ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Live Dataset Inspector (Real Supabase Data Only) ── -->
+  <div class="modal-overlay hidden" id="datasetModal">
+    <div class="modal" style="max-width: 560px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:var(--primary-light);">
+          <i class="fas fa-database"></i> เลือกขอบเขตข้อมูลจริงจาก Supabase
+        </div>
+        <button class="modal-close" onclick="SCHED.closeDatasetModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <p style="color:var(--text-secondary); font-size:13px; margin: 10px 0 12px;">
+        ระบบใช้เฉพาะข้อมูลจริงจากฐานข้อมูล Supabase เท่านั้น (ไม่มีการสร้างครู ห้อง หรือกลุ่มเรียนจำลอง)
+      </p>
+      <div id="datasetRealSummary" class="bench-meta-row" style="margin-bottom:14px;"></div>
+      <div class="dataset-options-list">
+        <div class="dataset-opt-card" onclick="SCHED.loadSimulationDataset('full')">
+          <div class="d-icon"><i class="fas fa-school" style="color:#38bdf8;"></i></div>
+          <div class="d-info">
+            <div class="d-title">ข้อมูลจริงทั้งหมดจากฐานข้อมูล (Full Live DB)</div>
+            <div class="d-desc">จัดตารางตามกลุ่มเรียน อาจารย์ ห้องเรียน และการลงทะเบียนจริงทั้งหมด</div>
+          </div>
+          <button class="btn btn-primary btn-sm">เลือก</button>
+        </div>
+
+        <div class="dataset-opt-card" onclick="SCHED.loadSimulationDataset('subset')">
+          <div class="d-icon"><i class="fas fa-filter" style="color:#34d399;"></i></div>
+          <div class="d-info">
+            <div class="d-title">ข้อมูลจริงบางส่วน (2 กลุ่มเรียนแรก)</div>
+            <div class="d-desc">กรองเฉพาะ 2 กลุ่มเรียนแรกจากฐานข้อมูลจริงเพื่อทดสอบและตรวจสอบรายละเอียด</div>
+          </div>
+          <button class="btn btn-ghost btn-sm">เลือก</button>
+        </div>
+
+        <div class="dataset-opt-card" onclick="SCHED.closeDatasetModal(); SCHED.openBenchmarkModal();">
+          <div class="d-icon"><i class="fas fa-chart-column" style="color:#f59e0b;"></i></div>
+          <div class="d-info">
+            <div class="d-title">เปิด Live Benchmark บนข้อมูลจริง</div>
+            <div class="d-desc">เปรียบเทียบ Random vs Greedy First-Fit vs Hybrid AI แบบ Multi-Seed พร้อม Export CSV/JSON</div>
+          </div>
+          <button class="btn btn-ghost btn-sm">เปิด</button>
+        </div>
+      </div>
+      <div class="modal-footer" style="margin-top:16px;">
+        <button class="btn btn-ghost" onclick="SCHED.closeDatasetModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Import Excel (เกณฑ์ 3.5.3 A – รูปแบบไฟล์ + ไฟล์แม่แบบ) ── -->
+  <div class="modal-overlay hidden" id="importExcelModal">
+    <div class="modal" style="max-width: 860px; text-align: left;">
+      <div class="modal-header">
+        <div class="modal-title" style="color: #34d399;">
+          <i class="fas fa-file-import"></i> นำเข้าข้อมูลจาก Excel / CSV
+        </div>
+        <button class="modal-close" onclick="SCHED.closeImportModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <!-- Upload Zone -->
+      <div id="import-upload-zone" class="import-upload-zone"
+        onclick="document.getElementById('excel-file-input2').click()"
+        ondragover="event.preventDefault(); this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')" ondrop="SCHED.handleImportDrop(event)">
+        <input type="file" id="excel-file-input2" accept=".xlsx,.xls,.csv" style="display:none;"
+          onchange="SCHED.handleExcelFile(event)" />
+        <div class="import-drop-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+        <div class="import-drop-title">วางไฟล์ Excel ที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>
+        <div class="import-drop-sub">รองรับ .xlsx, .xls, .csv · ใช้แม่แบบที่ระบบจัดเตรียมให้เท่านั้น</div>
+        <div style="margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;"
+          onclick="event.stopPropagation()">
+          <button type="button" class="btn btn-primary" onclick="SCHED.downloadTemplate()"
+            style="display:inline-flex; align-items:center; gap:8px;">
+            <i class="fas fa-file-excel"></i> ดาวน์โหลดแม่แบบ Excel (.xlsx)
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="SCHED.downloadCsvTemplates()"
+            style="display:inline-flex; align-items:center; gap:8px;">
+            <i class="fas fa-file-csv"></i> ดาวน์โหลดแม่แบบ CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Sheet Tabs (hidden until file loaded) -->
+      <div id="import-sheet-tabs" class="import-sheet-tabs hidden"></div>
+
+      <!-- Preview Table -->
+      <div id="import-preview-wrap" class="import-preview-wrap hidden">
+        <div class="import-preview-header">
+          <div id="import-preview-info" class="import-preview-info"></div>
+          <div class="import-preview-actions">
+            <button class="btn btn-ghost btn-sm" onclick="SCHED.clearImport()">
+              <i class="fas fa-rotate-left"></i> เลือกไฟล์ใหม่
+            </button>
+          </div>
+        </div>
+        <div class="import-table-scroll">
+          <table id="import-preview-table" class="import-preview-table"></table>
+        </div>
+      </div>
+
+      <!-- Validation Messages -->
+      <div id="import-validation-box" class="import-validation-box hidden"></div>
+
+      <div class="modal-footer" style="margin-top: 16px;">
+        <button class="btn btn-ghost" onclick="SCHED.closeImportModal()">ยกเลิก</button>
+        <button class="btn btn-primary" id="btn-confirm-import" disabled onclick="SCHED.confirmImport()">
+          <i class="fas fa-database"></i> นำเข้าข้อมูลทั้งหมด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: LLM Executive Explainability Agent (เกณฑ์ 3.5.4 & Hybrid AI) ── -->
+  <div class="modal-overlay hidden" id="llmModal">
+    <div class="modal" style="max-width: 840px; text-align: left;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#c084fc; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-brain-circuit"></i> LLM Executive Explainability Agent – บทวิเคราะห์เชิงบริหารสถานศึกษา
+          </div>
+          <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">
+            ประมวลผลสรุปเชิงลึกจาก Auditor Agent ด้วย Hybrid AI (CSP + Adaptive GA + LLM Agent)
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeLlmModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div style="margin: 16px 0; max-height: 520px; overflow-y: auto; padding-right: 4px;" id="llmModalContent">
+        <!-- Live Loading Spinner -->
+        <div id="llmLoadingState" style="text-align:center; padding:40px 20px;">
+          <div class="spinner"
+            style="width:36px; height:36px; border-width:3px; margin:0 auto 16px; border-color:rgba(192,132,252,0.2); border-top-color:#c084fc;">
+          </div>
+          <div style="font-weight:700; color:#e2e8f0; font-size:14px;">กำลังรวบรวมข้อมูลโครงสร้างตารางและรัน LLM
+            Analysis Agent...</div>
+          <div style="font-size:12px; color:#94a3b8; margin-top:6px;">วิเคราะห์ Zero-Collision, Strict Room Matching,
+            ภาระงานครู และความต่อเนื่องของคาบเรียน</div>
+        </div>
+
+        <!-- Rendered Report -->
+        <div id="llmReportBody" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <!-- Content dynamically rendered by SCHED.openLlmModal() -->
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:11.5px; color:#94a3b8;">
+          <i class="fas fa-shield-check" style="color:#34d399;"></i> รับรองผลการวิเคราะห์โดย Explainability Agent
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost" onclick="SCHED.closeLlmModal()">ปิด</button>
+          <button class="btn btn-primary" onclick="SCHED.copyLlmReport()"
+            style="background:#7c3aed; border-color:#a855f7;">
+            <i class="fas fa-copy"></i> คัดลอกรายงานบทวิเคราะห์
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Drag & Drop Conflict Warning (แจ้งเตือนคาบชนเมื่อเลื่อนลากวาง) -->
+  <div class="modal-overlay hidden" id="dragConflictModal">
+    <div class="modal"
+      style="max-width: 520px; text-align: left; border: 1.5px solid rgba(239, 68, 68, 0.4); box-shadow: 0 20px 40px rgba(0,0,0,0.4);">
+      <div class="modal-header" style="border-bottom: 1.5px solid rgba(239, 68, 68, 0.2); padding-bottom: 14px;">
+        <div class="modal-title"
+          style="color: var(--danger); display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700;">
+          <i class="fas fa-triangle-exclamation" style="font-size: 20px;"></i>
+          <span>ตรวจพบข้อขัดแย้งในการย้ายคาบเรียน</span>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeDragConflictModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div class="modal-info-box danger" id="dragConflictInfo">
+        </div>
+
+        <div class="modal-section-subtitle" style="color: var(--danger);">
+          <i class="fas fa-circle-exclamation"></i> รายละเอียดจุดที่เกิดการชน (Conflict Details):
+        </div>
+
+        <div id="dragConflictList"
+          style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;">
+        </div>
+      </div>
+
+      <div class="modal-footer"
+        style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px;">
+        <button class="btn btn-ghost" onclick="SCHED.closeDragConflictModal()" style="font-weight: 600;">
+          <i class="fas fa-arrow-rotate-left"></i> ยกเลิก (ไม่ย้าย)
+        </button>
+        <button class="btn btn-danger" id="btnConfirmDragConflict" onclick="SCHED.confirmForceMoveSlot()"
+          style="background: #dc2626; border-color: #ef4444; color: #fff; font-weight: 600;">
+          <i class="fas fa-triangle-exclamation"></i> ยืนยันย้ายต่อไป (ยอมรับการชน)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Move or Split Continuous Block (ตัวเลือกย้ายหรือแบ่งคาบต่อเนื่อง) -->
+  <div class="modal-overlay hidden" id="moveOrSplitModal">
+    <div class="modal"
+      style="max-width: 520px; text-align: left; border: 1.5px solid var(--primary-glow); box-shadow: 0 20px 40px rgba(0,0,0,0.4);">
+      <div class="modal-header" style="border-bottom: 1px solid var(--border); padding-bottom: 14px;">
+        <div class="modal-title"
+          style="color: var(--primary); display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700;">
+          <i class="fas fa-scissors" style="font-size: 18px;"></i>
+          <span>เลือกวิธีย้ายหรือแบ่งคาบต่อเนื่อง</span>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeMoveOrSplitModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div class="modal-info-box" id="moveOrSplitInfo">
+        </div>
+
+        <div class="modal-section-subtitle">
+          <i class="fas fa-hand-pointer"></i> เลือกรูปแบบที่ต้องการย้าย:
+        </div>
+
+        <div id="moveOrSplitOptions" style="display: flex; flex-direction: column; gap: 10px;">
+        </div>
+      </div>
+
+      <div class="modal-footer" style="border-top: 1px solid var(--border); padding-top: 14px;">
+        <button class="btn btn-ghost" onclick="SCHED.closeMoveOrSplitModal()" style="font-weight: 600;">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Merge Adjacent Slots Prompt (รวมคาบเรียนที่วางติดกัน) -->
+  <div class="modal-overlay hidden" id="mergeAdjacentModal">
+    <div class="modal"
+      style="max-width: 480px; text-align: left; border: 1.5px solid rgba(16, 185, 129, 0.35); box-shadow: 0 20px 40px rgba(0,0,0,0.4);">
+      <div class="modal-header" style="border-bottom: 1px solid var(--border); padding-bottom: 14px;">
+        <div class="modal-title"
+          style="color: var(--success); display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700;">
+          <i class="fas fa-link" style="font-size: 18px;"></i>
+          <span>รวมคาบเรียนที่อยู่ติดกัน</span>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeMergeModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div class="modal-info-box success" id="mergeAdjacentInfo">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button type="button" class="btn btn-primary" onclick="SCHED.proceedMergeFromDrop(true)"
+            style="background: #10b981; border-color: #10b981; padding: 12px 16px; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <i class="fas fa-compress-arrows-alt"></i> รวมเป็นบล็อกเดียวต่อเนื่องทันที
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="SCHED.proceedMergeFromDrop(false)"
+            style="padding: 10px 16px; font-size: 13px; border: 1px solid rgba(255,255,255,0.12); color: var(--text-secondary);">
+            <i class="fas fa-grip-lines"></i> วางแยกเป็น 2 บล็อกอิสระตามเดิม
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Official Print Preview (ตรงตามแบบตัวอย่างราชการ) ── -->
+  <div class="modal-overlay hidden" id="officialPrintModal">
+    <div class="modal print-preview-modal-dialog">
+      <div class="modal-header print-preview-modal-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(168,85,247,0.2));display:flex;align-items:center;justify-content:center;color:#818cf8;font-size:17px;">
+            <i class="fas fa-print"></i>
+          </div>
+          <div>
+            <div style="font-size:16px;font-weight:700;color:var(--text-primary);">ตัวอย่างก่อนพิมพ์ตารางสอน (Print Preview)</div>
+            <div style="font-size:12px;color:var(--text-secondary);">รูปแบบตารางรายวิชาและตารางสอนรายสัปดาห์ตามมาตรฐาน</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-primary" onclick="SCHED.executePrintNow()" style="background:#2563eb;border-color:#2563eb;padding:8px 18px;font-weight:700;">
+            <i class="fas fa-print" style="margin-right:6px;"></i> สั่งพิมพ์ / บันทึก PDF
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="SCHED.closePrintModal()" style="border:1px solid rgba(255,255,255,0.12);">
+            <i class="fas fa-times" style="margin-right:4px;"></i> ปิด
+          </button>
+        </div>
+      </div>
+      <div class="modal-body print-preview-modal-body">
+        <div class="print-paper-sheet-container">
+          <div id="printPaperSheet" class="official-print-sheet">
+            <!-- Official HTML Injected dynamically by SCHED.generateOfficialPrintHtml() -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Constraint Priority Hierarchy (เกณฑ์ 3.5.3 A) ── -->
+  <div class="modal-overlay hidden" id="priorityModal">
+    <div class="modal bench-modal-dialog" style="max-width: 720px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#fbbf24; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-layer-group"></i> ปัจจัยและลำดับความสำคัญของการจัดตาราง (5 ระดับ)
+          </div>
+          <div class="bench-subtitle">
+            สรุปความสัมพันธ์ ครู – ห้อง – เวลา – เงื่อนไขพิเศษ ที่ระบบใช้ตัดสินใจจัดตาราง
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closePriorityModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="bench-table-wrap" style="margin-top:12px;">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th style="width:90px;">ลำดับ</th>
+              <th>กลุ่มปัจจัย</th>
+              <th>กติกาที่ใช้จริงในระบบ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bench-row-highlight">
+              <td><strong>ระดับ 1</strong></td>
+              <td class="bench-metric-name">Hard Constraints (ห้ามละเมิด)</td>
+              <td style="text-align:left;">ครูไม่ชนคาบ, ห้องไม่ชนคลาส, กลุ่มเรียนไม่ชนเวลา, เว้นพักกลางวัน (12:00–13:00), โฮมรูมจันทร์ คาบ 1</td>
+            </tr>
+            <tr>
+              <td><strong>ระดับ 2</strong></td>
+              <td class="bench-metric-name">เงื่อนไขพิเศษ & เวลาครู</td>
+              <td style="text-align:left;">เวลาไม่สะดวกสอนของครู (`unavailable_time`), ทวิภาคี (ห้ามศุกร์), นศท. (ห้ามพุธ คาบ 5–7), วิชาเรียนร่วม/คู่ขนาน</td>
+            </tr>
+            <tr>
+              <td><strong>ระดับ 3</strong></td>
+              <td class="bench-metric-name">ห้องเรียน & ความจุ</td>
+              <td style="text-align:left;">ความจุห้อง ≥ จำนวนนักเรียน, แยกห้องทฤษฎี/ปฏิบัติ/พลศึกษาตามสาขาวิชา (`Strict Room Matching`)</td>
+            </tr>
+            <tr>
+              <td><strong>ระดับ 4</strong></td>
+              <td class="bench-metric-name">ภาระงานสอน & MRV</td>
+              <td style="text-align:left;">จำกัดเพดาน `max_hours` ของครู, จัดวิชาเฉพาะ/ชั่วโมงมาก/ตัวเลือกห้องน้อยก่อน (MRV Heuristic)</td>
+            </tr>
+            <tr>
+              <td><strong>ระดับ 5</strong></td>
+              <td class="bench-metric-name">Soft Constraints (AGA)</td>
+              <td style="text-align:left;">บีบลงคาบกลางวัน (คาบ 1–8), ลดคาบว่างแทรกกลางวัน (Idle Gaps), เกลี่ยภาระงานครูให้สมดุล</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closePriorityModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Agentic AI Architecture (เกณฑ์ 3.5.4) ── -->
+  <div class="modal-overlay hidden" id="aiArchModal">
+    <div class="modal bench-modal-dialog" style="max-width: 780px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#38bdf8; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-diagram-project"></i> สถาปัตยกรรม Hybrid Agentic AI (Plan – Act – Check – Explain)
+          </div>
+          <div class="bench-subtitle">
+            การทำงานร่วมกันระหว่างฐานข้อมูล Supabase, CSP+AGA Engine, O(1) Auditor และ LLM Explainability Agent
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeAiArchitectureModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="whatif-metrics-grid" style="margin-top:14px;">
+        <div class="whatif-stat">
+          <span>1. Plan (เตรียมโจทย์ & MRV)</span>
+          <strong>ดึงข้อมูลจริงจาก Supabase → ตรวจความพร้อม → เรียงวิชาที่ข้อจำกัดสูงก่อน (MRV + Mulberry32 Seed)</strong>
+        </div>
+        <div class="whatif-stat">
+          <span>2. Act (CSP + AGA + Repair)</span>
+          <strong>Phase 1 CSP วางคาบเริ่มต้น → Phase 2 Adaptive GA ลด Idle Gaps/คาบค่ำ → Phase 3–4 Repair & Rebalance</strong>
+        </div>
+        <div class="whatif-stat">
+          <span>3. Check (O(1) Auditor + Hash)</span>
+          <strong>ตรวจสอบ 5 มิติ (ครู/ห้อง/กลุ่ม/Overload/เงื่อนไขพิเศษ) พร้อมสร้าง FNV-1a Audit Hash ตรวจสอบย้อนกลับได้</strong>
+        </div>
+        <div class="whatif-stat">
+          <span>4. Explain (LLM Copilot & Auditor)</span>
+          <strong>Groq LLM วิเคราะห์จุดขัดแย้งพร้อมวิธีแก้ และผู้ช่วย AI (`ai-copilot.js`) ค้นหาข้อมูล/ตอบคำถามจากฐานข้อมูลจริง</strong>
+        </div>
+      </div>
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.closeAiArchitectureModal(); SCHED.openBenchmarkModal();">
+          <i class="fas fa-chart-column"></i> ทดสอบ Benchmark จริง
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closeAiArchitectureModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Live Empirical Benchmark & What-If Flexibility (Real Supabase Data Only) ── -->
+  <div class="modal-overlay hidden" id="benchmarkModal">
+    <div class="modal bench-modal-dialog">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#34d399; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-chart-column"></i> Live Benchmark & หลักฐานผลลัพธ์บนข้อมูลจริง
+          </div>
+          <div class="bench-subtitle">
+            รันเปรียบเทียบสดบนข้อมูลจริงจาก Supabase ในหน่วยความจำ (ไม่แก้ฐานข้อมูล · ไม่ใช้ mock data)
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeBenchmarkModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div id="benchDatasetMeta" class="bench-meta-row"></div>
+
+      <div class="bench-tabs">
+        <button type="button" class="bench-tab-btn active" data-tab="compare" onclick="SCHED.switchBenchmarkTab('compare')">
+          <i class="fas fa-scale-balanced"></i> เปรียบเทียบอัลกอริทึม (ลด Conflict / ลดเวลา)
+        </button>
+        <button type="button" class="bench-tab-btn" data-tab="whatif" onclick="SCHED.switchBenchmarkTab('whatif')">
+          <i class="fas fa-sliders"></i> ทดสอบความยืดหยุ่น (What-If)
+        </button>
+        <button type="button" class="bench-tab-btn" data-tab="integrity" onclick="SCHED.switchBenchmarkTab('integrity')">
+          <i class="fas fa-shield-halved"></i> ตรวจเสถียรภาพ O(N) บนข้อมูลจริง
+        </button>
+      </div>
+
+      <!-- TAB 1: Compare -->
+      <div class="bench-tab-panel" id="benchTab-compare">
+        <div class="bench-controls-bar">
+          <div class="bench-ctrl-group">
+            <label for="benchSeedStart">Seed เริ่มต้น</label>
+            <input type="number" id="benchSeedStart" value="1" min="1" max="99999" class="bench-input"
+              oninput="this.dataset.touched='1'" />
+          </div>
+          <div class="bench-ctrl-group">
+            <label for="benchRunCount">จำนวนรอบ (Seeds)</label>
+            <select id="benchRunCount" class="bench-input">
+              <option value="1">1 รอบ</option>
+              <option value="3">3 รอบ</option>
+              <option value="5" selected>5 รอบ (แนะนำ)</option>
+              <option value="10">10 รอบ</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnRunLiveBench" onclick="SCHED.runLiveBenchmark()">
+            <i class="fas fa-play"></i> รัน Benchmark บนข้อมูลจริง
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnBenchExportCsv" disabled onclick="SCHED.exportBenchmarkCSV()">
+            <i class="fas fa-file-csv"></i> Export CSV
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnBenchExportJson" disabled onclick="SCHED.exportBenchmarkJSON()">
+            <i class="fas fa-file-code"></i> Export JSON
+          </button>
+        </div>
+
+        <div id="benchResultsWrap" class="hidden">
+          <div id="benchInsightsBox" class="bench-insights-grid"></div>
+
+          <div class="bench-table-wrap">
+            <table class="bench-table">
+              <thead>
+                <tr>
+                  <th>ตัวชี้วัด (ค่าเฉลี่ย ± SD บนข้อมูลจริง)</th>
+                  <th>Random Placement</th>
+                  <th>Greedy First-Fit (FIFO)</th>
+                  <th class="bench-hybrid-col">EduSched Hybrid AI (CSP+AGA+Repair)</th>
+                </tr>
+              </thead>
+              <tbody id="benchSummaryBody"></tbody>
+            </table>
+          </div>
+
+          <div class="bench-manual-box">
+            <label for="benchManualMinutes"><i class="fas fa-stopwatch"></i> เปรียบเทียบกับเวลาจัดด้วยมือจริง (ถ้ามีจับเวลาไว้):</label>
+            <input type="number" id="benchManualMinutes" min="0.1" step="0.5" placeholder="กรอกจำนวนนาทีที่จับเวลาจริง..."
+              class="bench-input" style="max-width:210px;" oninput="SCHED.updateManualSpeedupComparison()" />
+            <span id="benchManualCompareResult" class="bench-manual-note">ยังไม่ได้กรอกเวลาจัดด้วยมือที่จับเวลาจริง (ไม่ใส่ค่าคาดเดา)</span>
+          </div>
+
+          <details class="bench-raw-details">
+            <summary><i class="fas fa-table-list"></i> ดูผลลัพธ์ดิบแยกราย Seed & Audit Hash (ตรวจสอบย้อนกลับได้)</summary>
+            <div class="bench-table-wrap" style="margin-top:8px;">
+              <table class="bench-table bench-table-compact">
+                <thead>
+                  <tr>
+                    <th>Seed</th>
+                    <th>วิธี</th>
+                    <th>Hard Conflict</th>
+                    <th>Overload</th>
+                    <th>Unplaced</th>
+                    <th>Idle Gaps</th>
+                    <th>ใช้ห้อง</th>
+                    <th>เวลา</th>
+                    <th>Audit Hash</th>
+                  </tr>
+                </thead>
+                <tbody id="benchRawRunsBody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- TAB 2: What-If Flexibility -->
+      <div class="bench-tab-panel hidden" id="benchTab-whatif">
+        <div class="whatif-cards-grid">
+          <div class="whatif-card">
+            <div class="whatif-card-title"><i class="fas fa-user-clock" style="color:#38bdf8;"></i> เคส A: ครูไม่ว่างกะทันหัน</div>
+            <div class="whatif-form">
+              <select id="whatifTeacherSelect" class="bench-input"></select>
+              <div style="display:flex; gap:6px;">
+                <select id="whatifDaySelect" class="bench-input">
+                  <option value="วันจันทร์">วันจันทร์</option>
+                  <option value="วันอังคาร" selected>วันอังคาร</option>
+                  <option value="วันพุธ">วันพุธ</option>
+                  <option value="วันพฤหัสบดี">วันพฤหัสบดี</option>
+                  <option value="วันศุกร์">วันศุกร์</option>
+                </select>
+                <select id="whatifRangeSelect" class="bench-input">
+                  <option value="morning">เช้า (คาบ 1–4)</option>
+                  <option value="afternoon">บ่าย (คาบ 5–8)</option>
+                  <option value="full">ทั้งวัน (คาบ 1–8)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.runWhatIfScenario('teacher_unavail')">
+                <i class="fas fa-play"></i> ทดสอบเคส A
+              </button>
+            </div>
+          </div>
+
+          <div class="whatif-card">
+            <div class="whatif-card-title"><i class="fas fa-door-closed" style="color:#f59e0b;"></i> เคส B: ห้องเรียนปิดปรับปรุง</div>
+            <div class="whatif-form">
+              <select id="whatifRoomSelect" class="bench-input"></select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.runWhatIfScenario('room_closed')">
+                <i class="fas fa-play"></i> ทดสอบเคส B
+              </button>
+            </div>
+          </div>
+
+          <div class="whatif-card">
+            <div class="whatif-card-title"><i class="fas fa-shuffle" style="color:#c084fc;"></i> เคส C: สร้างหลายทางเลือกด้วย Seed</div>
+            <div class="whatif-form">
+              <div class="whatif-desc">รัน 3 Seeds บนข้อมูลจริงเดียวกันเพื่อดูความหลากหลายของตารางที่จัดได้</div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.runWhatIfScenario('seed_diversity')">
+                <i class="fas fa-play"></i> ทดสอบเคส C
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="whatifResultBox" class="whatif-result-box hidden"></div>
+      </div>
+
+      <!-- TAB 3: Real O(N) Integrity Audit -->
+      <div class="bench-tab-panel hidden" id="benchTab-integrity">
+        <p class="bench-subtitle" style="margin-bottom:12px;">
+          ตรวจสอบความเร็วและความสม่ำเสมอของตัวตรวจ O(N) + FNV-1a Audit Hash บนแถวตารางจริง 100 รอบติดกัน (ไม่มีข้อมูลจำลอง)
+        </p>
+        <button type="button" class="btn btn-primary btn-sm" id="btnRunStressTest" onclick="SCHED.runNationalStressTest()">
+          <i class="fas fa-shield-halved"></i> รันตรวจสอบความถูกต้องซ้ำบนข้อมูลจริง (100 รอบ)
+        </button>
+        <div class="whatif-metrics-grid" style="margin-top:14px;">
+          <div class="whatif-stat"><span>เวลารวม / เฉลี่ยต่อรอบ</span><strong id="stressTimeVal">-</strong></div>
+          <div class="whatif-stat"><span>หน่วยความจำที่เปลี่ยนแปลง</span><strong id="stressMemVal">-</strong></div>
+          <div class="whatif-stat"><span>จำนวนแถวจริงที่ตรวจ</span><strong id="stressConstraintVal">-</strong></div>
+          <div class="whatif-stat"><span>ผลการตรวจสอบซ้ำ & Hash</span><strong id="stressRateVal">-</strong></div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closeBenchmarkModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Dedicated Root Element for Browser @media print ── -->
+  <div id="officialPrintDoc" class="official-print-doc"></div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/supabase-config.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/schedule.js"></script>
+  <script src="js/ai-copilot.js"></script>
+</body>
+
+</html>

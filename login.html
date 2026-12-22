@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ – EduSched AI</title>
+  <meta name="description"
+    content="ระบบเข้าสู่ระบบสำหรับ Admin, ครูผู้สอน, และนักเรียน EduSched AI เชื่อมต่อฐานข้อมูล Supabase" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(13, 20, 36, 0.85);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--r-xl);
+      padding: 34px 30px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 0 50px rgba(99, 102, 241, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      animation: scaleIn 0.35s var(--ease);
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .login-card::before {
+      content: '';
+      position: absolute;
+      inset: -1.5px;
+      border-radius: calc(var(--r-xl) + 1.5px);
+      padding: 1.5px;
+      background: linear-gradient(135deg, #6366f1, #22d3ee, #a855f7, #6366f1);
+      background-size: 250% 250%;
+      animation: cardBorderGlow 6s ease infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    @keyframes cardBorderGlow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    [data-theme="light"] .login-card {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(15, 23, 42, 0.08);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1), 0 0 40px rgba(79, 70, 229, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    [data-theme="light"] .login-card::before {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.28), rgba(14, 165, 233, 0.18), rgba(139, 92, 246, 0.22));
+    }
+
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .login-logo-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(34, 211, 238, 0.2));
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.25);
+    }
+
+    /* Supabase Connection Status Pill */
+    .db-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      color: #34d399;
+      font-weight: 500;
+      margin-bottom: 18px;
+      transition: all 0.2s ease;
+    }
+
+    [data-theme="light"] .db-status-pill {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #16a34a;
+    }
+
+    .db-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      display: inline-block;
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(0.85);
+      }
+    }
+
+    .badge-count {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 10.5px;
+    }
+
+    [data-theme="light"] .badge-count {
+      background: rgba(0, 0, 0, 0.08);
+      color: #0f172a;
+    }
+
+
+    /* Auth Mode Tabs (Sign In / Sign Up) */
+    .auth-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    [data-theme="light"] .auth-mode-tabs {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+    }
+
+    .auth-mode-btn {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all var(--t) var(--ease);
+    }
+
+    .auth-mode-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .auth-mode-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    .reg-role-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .reg-role-pill {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    [data-theme="light"] .reg-role-pill {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+
+    .reg-role-pill.active {
+      background: rgba(99, 102, 241, 0.16);
+      border-color: var(--primary);
+      color: var(--primary-light);
+    }
+
+    [data-theme="light"] .reg-role-pill.active {
+      background: #eef2ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .auth-footer-switch {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .auth-footer-switch a,
+    .auth-footer-switch button {
+      color: var(--primary-light);
+      font-weight: 700;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      font-size: 12.5px;
+      text-decoration: underline;
+    }
+
+    [data-theme="light"] .auth-footer-switch a,
+    [data-theme="light"] .auth-footer-switch button {
+      color: var(--primary);
+    }
+
+    .quick-fill-section {
+      background: rgba(99, 102, 241, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.18);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    [data-theme="light"] .quick-fill-section {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+
+    .quick-fill-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .quick-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      user-select: none;
+    }
+
+    .quick-chip:hover {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    [data-theme="light"] .quick-chip {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #1e293b;
+    }
+
+    [data-theme="light"] .quick-chip:hover {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Inputs */
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap .input-icon-left {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 13.5px;
+      pointer-events: none;
+    }
+
+    .input-wrap .pwd-toggle-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      transition: color var(--t) var(--ease);
+    }
+
+    .input-wrap .pwd-toggle-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .form-input-auth {
+      width: 100%;
+      padding: 10px 40px 10px 38px;
+      height: 42px;
+      background: #111827;
+      border: 1.5px solid #1f293d;
+      color: #f1f5f9;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: none;
+      transition: all var(--t) var(--ease);
+      box-sizing: border-box;
+    }
+
+    .form-input-auth:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+
+    select.form-input-auth {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      padding: 10px 36px 10px 40px !important;
+      cursor: pointer;
+    }
+
+    .select-chevron-right {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    [data-theme="light"] .form-input-auth {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+
+    [data-theme="light"] .form-input-auth:focus {
+      background: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .input-flash {
+      animation: flashBg 0.5s ease;
+    }
+
+    @keyframes flashBg {
+      0% {
+        background: rgba(99, 102, 241, 0.3);
+      }
+
+      100% {
+        background: #111827;
+      }
+    }
+
+    /* Live Error Alert */
+    .login-alert-box {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .login-alert-error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    [data-theme="light"] .login-alert-error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    .login-alert-success {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #86efac;
+    }
+
+    [data-theme="light"] .login-alert-success {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #15803d;
+    }
+
+    /* Credentials Guide Section */
+    .login-guide-card {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(99, 102, 241, 0.05);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    [data-theme="light"] .login-guide-card {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #475569;
+    }
+
+    .guide-title {
+      font-weight: 700;
+      color: var(--primary-light);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    [data-theme="light"] .guide-title {
+      color: #4338ca;
+    }
+
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 11.5px;
+    }
+
+    .guide-table th {
+      text-align: left;
+      padding: 5px 8px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .guide-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+    }
+
+    [data-theme="light"] .guide-table td {
+      border-bottom-color: #f1f5f9;
+    }
+
+    .guide-code {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      color: var(--primary-light);
+      font-weight: 600;
+    }
+
+    [data-theme="light"] .guide-code {
+      background: #eef2ff;
+      color: #4338ca;
+      font-weight: 700;
+    }
+
+    /* Active Session Banner */
+    .active-session-banner {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    [data-theme="light"] .active-session-banner {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .top-login-bar {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20%,
+      60% {
+        transform: translateX(-6px);
+      }
+
+      40%,
+      80% {
+        transform: translateX(6px);
+      }
+    }
+
+    .shake-card {
+      animation: shake 0.4s ease;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Background Glow Orbs -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Top bar with theme toggle -->
+  <div class="top-login-bar">
+    <button class="theme-toggle-btn" id="themeToggleBtn" onclick="THEME.toggleTheme()"
+      title="สลับโหมดสว่าง/มืด (Light/Dark Mode)">
+      <i class="fas fa-sun"></i>
+    </button>
+  </div>
+
+  <div class="login-container">
+    <div class="login-card" id="loginCard">
+      <!-- Brand Logo -->
+      <div class="login-brand">
+        <div class="login-logo-icon">
+          <img src="assets/icons/logo.svg" alt="EduSched AI" style="width:34px;height:34px;">
+        </div>
+        <h1 style="font-size:24px;font-weight:900;letter-spacing:-0.5px;background:linear-gradient(135deg,#818cf8 0%,#22d3ee 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">EduSched AI</h1>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+          ระบบเข้าสู่ระบบงานตารางสอนและบริการข้อมูลการศึกษา</p>
+      </div>
+
+      <!-- Active Session Notice (If already authenticated) -->
+      <div id="activeSessionNotice" class="active-session-banner hidden">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:20px;" id="asIcon">👑</span>
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:13.5px;color:var(--text-primary);" id="asName">ชื่อผู้ใช้</div>
+            <div style="font-size:11.5px;color:var(--text-muted);" id="asRole">สิทธิ์การใช้งาน</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <a href="schedule.html" class="btn btn-sm btn-primary"
+            style="flex:1;justify-content:center;padding:7px;font-size:12px;font-weight:700;">
+            <i class="fas fa-calendar-days" style="margin-right:5px;"></i> ไปยังตารางสอน
+          </a>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="AUTH.logout()"
+            style="padding:7px 12px;font-size:12px;color:var(--danger);">
+            <i class="fas fa-arrow-right-from-bracket" style="margin-right:4px;"></i> ออกจากระบบ
+          </button>
+        </div>
+      </div>
+
+      <!-- Auth Mode Switcher (เข้าสู่ระบบ / สมัครสมาชิก) -->
+      <div class="auth-mode-tabs">
+        <button type="button" class="auth-mode-btn active" id="modeBtnLogin" onclick="switchAuthMode('login')">
+          <i class="fas fa-right-to-bracket"></i> เข้าสู่ระบบ
+        </button>
+        <button type="button" class="auth-mode-btn" id="modeBtnRegister" onclick="switchAuthMode('register')">
+          <i class="fas fa-user-plus"></i> สมัครสมาชิก
+        </button>
+      </div>
+
+      <!-- Live Error / Success Alert Box -->
+      <div id="loginAlert" class="login-alert-box hidden"></div>
+
+      <!-- Panel 1: Production Unified Login Form -->
+      <div id="loginPanel">
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <label class="form-label" id="lblUsername"
+              style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              ชื่อผู้ใช้ หรือ รหัสประจำตัว (Username or ID)
+            </label>
+            <div class="input-wrap">
+              <input type="text" class="form-input-auth" id="inputUsername"
+                placeholder="กรอกชื่อผู้ใช้ admin, รหัสครู (เช่น T01) หรือรหัส นศ." required autocomplete="username" />
+              <i class="fas fa-id-card input-icon-left" id="userIcon"></i>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label" style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              รหัสผ่าน (Password)
+            </label>
+            <div class="input-wrap">
+              <input type="password" class="form-input-auth" id="inputPassword" placeholder="กรอกรหัสผ่านของคุณ"
+                required autocomplete="current-password" />
+              <i class="fas fa-lock input-icon-left"></i>
+              <button type="button" class="pwd-toggle-btn" id="pwdToggleBtn"
+                onclick="togglePasswordVisibility('inputPassword', 'pwdToggleIcon')" title="แสดง/ซ่อนรหัสผ่าน">
+                <i class="fas fa-eye" id="pwdToggleIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <div
+            style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-muted);margin-top:2px;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="chkRemember" checked style="accent-color:var(--primary);cursor:pointer;" />
+              จดจำการเข้าสู่ระบบ
+            </label>
+            <span style="font-size:11.5px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px;">
+              <i class="fas fa-database" style="color:var(--primary-light);"></i> ตรวจสอบสิทธิ์จากฐานข้อมูลจริง
+            </span>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn"
+            style="padding:12px;font-weight:700;font-size:14px;border-radius:10px;margin-top:4px;box-shadow:0 4px 16px rgba(99,102,241,0.35);">
+            <i class="fas fa-right-to-bracket" style="margin-right:6px;"></i> เข้าสู่ระบบ
+          </button>
+        </form>
+      </div>
+
+      <!-- Panel 2: Registration Form (บันทึกลงฐานข้อมูล Supabase) -->
+      <div id="registerPanel" class="hidden">
+        <form id="registerForm" onsubmit="handleRegisterSubmit(event)"
+          style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label class="form-label" style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              ประเภทผู้ใช้งาน
+            </label>
+            <div class="reg-role-pills">
+              <button type="button" class="reg-role-pill active" id="regRoleStudent" onclick="setRegRole('student')">
+                <span>🎓</span> นักเรียน / นักศึกษา
+              </button>
+              <button type="button" class="reg-role-pill" id="regRoleTeacher" onclick="setRegRole('teacher')">
+                <span>👨‍🏫</span> ครูผู้สอน
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label" id="lblRegUsername"
+              style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              รหัสนักศึกษา (ใช้สำหรับเข้าสู่ระบบ)
+            </label>
+            <div class="input-wrap">
+              <input type="text" class="form-input-auth" id="regUsername" placeholder="เช่น 67204010105" required />
+              <i class="fas fa-id-badge input-icon-left" id="regUserIcon"></i>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label" style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              ชื่อ - นามสกุล
+            </label>
+            <div class="input-wrap">
+              <input type="text" class="form-input-auth" id="regName" placeholder="เช่น นายสมชาย รักเรียน" required />
+              <i class="fas fa-user input-icon-left"></i>
+            </div>
+          </div>
+
+          <div id="regGroupContainer">
+            <label class="form-label" style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              กลุ่มเรียน (ดึงจากฐานข้อมูล Supabase)
+            </label>
+            <div class="input-wrap">
+              <select class="form-input-auth" id="regGroupId" required>
+                <option value="">กำลังโหลดข้อมูลกลุ่มเรียน...</option>
+              </select>
+              <i class="fas fa-users input-icon-left"></i>
+              <i class="fas fa-chevron-down select-chevron-right"></i>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label" style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              ตั้งรหัสผ่าน (อย่างน้อย 4 ตัวอักษร)
+            </label>
+            <div class="input-wrap">
+              <input type="password" class="form-input-auth" id="regPassword" placeholder="ตั้งรหัสผ่านของคุณ" required
+                minlength="4" />
+              <i class="fas fa-lock input-icon-left"></i>
+              <button type="button" class="pwd-toggle-btn"
+                onclick="togglePasswordVisibility('regPassword', 'regPwdIcon')" title="แสดง/ซ่อนรหัสผ่าน">
+                <i class="fas fa-eye" id="regPwdIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label" style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:block;">
+              ยืนยันรหัสผ่าน
+            </label>
+            <div class="input-wrap">
+              <input type="password" class="form-input-auth" id="regPasswordConfirm" placeholder="กรอกรหัสผ่านอีกครั้ง"
+                required minlength="4" />
+              <i class="fas fa-check-double input-icon-left"></i>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="regSubmitBtn"
+            style="padding:12px;font-weight:700;font-size:14px;border-radius:10px;margin-top:4px;box-shadow:0 4px 16px rgba(99,102,241,0.35);">
+            <i class="fas fa-user-plus" style="margin-right:6px;"></i> สมัครสมาชิกและเข้าสู่ระบบ
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/supabase-config.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    let currentRegRole = 'student';
+
+    function switchAuthMode(mode) {
+      hideAlert();
+      const loginPanel = document.getElementById('loginPanel');
+      const regPanel = document.getElementById('registerPanel');
+      const btnLogin = document.getElementById('modeBtnLogin');
+      const btnReg = document.getElementById('modeBtnRegister');
+
+      if (mode === 'register') {
+        if (loginPanel) loginPanel.classList.add('hidden');
+        if (regPanel) regPanel.classList.remove('hidden');
+        if (btnLogin) btnLogin.classList.remove('active');
+        if (btnReg) btnReg.classList.add('active');
+        loadStudentGroups();
+      } else {
+        if (regPanel) regPanel.classList.add('hidden');
+        if (loginPanel) loginPanel.classList.remove('hidden');
+        if (btnReg) btnReg.classList.remove('active');
+        if (btnLogin) btnLogin.classList.add('active');
+      }
+    }
+
+    function setRegRole(role) {
+      currentRegRole = role;
+      const btnS = document.getElementById('regRoleStudent');
+      const btnT = document.getElementById('regRoleTeacher');
+      const lblU = document.getElementById('lblRegUsername');
+      const inpU = document.getElementById('regUsername');
+      const inpN = document.getElementById('regName');
+      const grpBox = document.getElementById('regGroupContainer');
+      const grpSelect = document.getElementById('regGroupId');
+
+      if (role === 'teacher') {
+        if (btnT) btnT.classList.add('active');
+        if (btnS) btnS.classList.remove('active');
+        if (lblU) lblU.textContent = 'รหัสประจำตัวครู (เช่น T21)';
+        if (inpU) inpU.placeholder = 'เช่น T21, T22';
+        if (inpN) inpN.placeholder = 'เช่น ครูสมศักดิ์ ใจดี';
+        if (grpBox) grpBox.classList.add('hidden');
+        if (grpSelect) grpSelect.required = false;
+      } else {
+        if (btnS) btnS.classList.add('active');
+        if (btnT) btnT.classList.remove('active');
+        if (lblU) lblU.textContent = 'รหัสนักศึกษา (ใช้สำหรับเข้าสู่ระบบ)';
+        if (inpU) inpU.placeholder = 'เช่น 67204010105';
+        if (inpN) inpN.placeholder = 'เช่น นายสมชาย รักเรียน';
+        if (grpBox) grpBox.classList.remove('hidden');
+        if (grpSelect) grpSelect.required = true;
+      }
+    }
+
+    async function loadStudentGroups() {
+      const sel = document.getElementById('regGroupId');
+      if (!sel || sel.dataset.loaded === '1') return;
+      const client = (window.AUTH && window.AUTH.getDb) ? window.AUTH.getDb() : (window.db || (typeof db !== 'undefined' ? db : null));
+      if (!client) {
+        sel.innerHTML = '<option value="672040101">672040101 - ปวช.1 คอมพิวเตอร์ธุรกิจ 1</option>';
+        return;
+      }
+      try {
+        const { data, error } = await client
+          .from('student_groups')
+          .select('group_id, group_name')
+          .order('group_id', { ascending: true });
+        if (!error && data && data.length > 0) {
+          sel.innerHTML = '<option value="">-- เลือกกลุ่มเรียน --</option>' +
+            data.map(g => `<option value="${g.group_id}">${g.group_id} - ${g.group_name}</option>`).join('');
+          sel.dataset.loaded = '1';
+        } else {
+          sel.innerHTML = '<option value="">ไม่พบข้อมูลกลุ่มเรียนในฐานข้อมูล</option>';
+        }
+      } catch (err) {
+        console.warn('Error loading student groups:', err);
+        sel.innerHTML = '<option value="">ไม่สามารถโหลดกลุ่มเรียนได้</option>';
+      }
+    }
+
+    function togglePasswordVisibility(inputId = 'inputPassword', iconId = 'pwdToggleIcon') {
+      const pwdInput = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (!pwdInput) return;
+
+      if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        if (icon) icon.className = 'fas fa-eye-slash';
+      } else {
+        pwdInput.type = 'password';
+        if (icon) icon.className = 'fas fa-eye';
+      }
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault();
+      hideAlert();
+
+      const username = document.getElementById('regUsername')?.value;
+      const name = document.getElementById('regName')?.value;
+      const groupId = document.getElementById('regGroupId')?.value;
+      const password = document.getElementById('regPassword')?.value;
+      const confirmPwd = document.getElementById('regPasswordConfirm')?.value;
+      const btn = document.getElementById('regSubmitBtn');
+
+      if (!username || !name || !password || !confirmPwd) {
+        showAlert('error', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+        return;
+      }
+      if (password !== confirmPwd) {
+        showAlert('error', 'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
+        return;
+      }
+      if (currentRegRole === 'student' && !groupId) {
+        showAlert('error', 'กรุณาเลือกกลุ่มเรียน');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-circle-notch fa-spin" style="margin-right:6px;"></i> กำลังบันทึกข้อมูลลงฐานข้อมูล...`;
+      }
+
+      try {
+        if (window.AUTH && typeof window.AUTH.register === 'function') {
+          const res = await window.AUTH.register({
+            role: currentRegRole,
+            username,
+            name,
+            password,
+            group_id: currentRegRole === 'student' ? groupId : null
+          });
+
+          if (res && res.success) {
+            showAlert('success', `สมัครสมาชิกสำเร็จ! ยินดีต้อนรับ ${res.user?.name || name} กำลังเข้าสู่ระบบ...`);
+            setTimeout(() => {
+              window.location.href = 'schedule.html';
+            }, 700);
+            return;
+          } else {
+            showAlert('error', res?.message || 'สมัครสมาชิกไม่สำเร็จ');
+          }
+        } else {
+          showAlert('error', 'ระบบสมัครสมาชิกยังไม่พร้อมใช้งาน');
+        }
+      } catch (err) {
+        console.error('Register error:', err);
+        showAlert('error', 'เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-user-plus" style="margin-right:6px;"></i> สมัครสมาชิกและเข้าสู่ระบบ`;
+        }
+      }
+    }
+
+    function showAlert(type, message) {
+      const box = document.getElementById('loginAlert');
+      if (!box) return;
+      box.className = `login-alert-box ${type === 'success' ? 'login-alert-success' : 'login-alert-error'}`;
+      box.innerHTML = `
+        <i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}" style="font-size:16px;margin-top:1px;"></i>
+        <div style="flex:1;">${message}</div>
+      `;
+      box.classList.remove('hidden');
+
+      if (type === 'error') {
+        const card = document.getElementById('loginCard');
+        if (card) {
+          card.classList.remove('shake-card');
+          void card.offsetWidth; // Trigger reflow
+          card.classList.add('shake-card');
+        }
+      }
+    }
+
+    function hideAlert() {
+      const box = document.getElementById('loginAlert');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      hideAlert();
+
+      const u = document.getElementById('inputUsername')?.value;
+      const p = document.getElementById('inputPassword')?.value;
+      const btn = document.getElementById('loginSubmitBtn');
+
+      if (!u || !p) {
+        showAlert('error', 'กรุณากรอกชื่อผู้ใช้หรือรหัสประจำตัว และรหัสผ่านให้ครบถ้วน');
+        return;
+      }
+
+      // Show Loading State
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-circle-notch fa-spin" style="margin-right:6px;"></i> กำลังตรวจสอบสิทธิ์กับ Supabase...`;
+      }
+
+      try {
+        if (window.AUTH && typeof window.AUTH.login === 'function') {
+          const res = await window.AUTH.login(u, p);
+
+          if (res && res.success) {
+            showAlert('success', `${res.message || 'เข้าสู่ระบบสำเร็จ'} กำลังนำท่านเข้าสู่ระบบ...`);
+            setTimeout(() => {
+              window.location.href = (res.user && res.user.role === 'admin') ? 'index.html' : 'schedule.html';
+            }, 600);
+            return;
+          } else {
+            showAlert('error', res.message || 'เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล');
+          }
+        } else {
+          showAlert('error', 'ระบบตรวจสอบสิทธิ์ยังไม่พร้อมใช้งาน กรุณารีเฟรชหน้าเว็บ');
+        }
+      } catch (err) {
+        console.error('Login error:', err);
+        showAlert('error', 'เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-right-to-bracket" style="margin-right:6px;"></i> เข้าสู่ระบบ`;
+        }
+      }
+    }
+
+    // On Load: Check if already authenticated & apply theme
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.THEME) {
+        window.THEME.updateToggleIcon(window.THEME.getTheme());
+      }
+
+      loadStudentGroups();
+
+      if (window.AUTH) {
+        const currentUser = window.AUTH.getUser();
+        if (currentUser) {
+          const notice = document.getElementById('activeSessionNotice');
+          const asName = document.getElementById('asName');
+          const asRole = document.getElementById('asRole');
+          const asIcon = document.getElementById('asIcon');
+
+          if (notice && asName && asRole) {
+            asName.textContent = currentUser.name;
+            asRole.textContent = `เข้าสู่ระบบในฐานะ: ${currentUser.title || currentUser.role.toUpperCase()}`;
+            if (asIcon) asIcon.textContent = currentUser.badgeIcon || '👑';
+            notice.classList.remove('hidden');
+          }
+        }
+      }
+    });
+  </script>
+</body>
+
+</html>
