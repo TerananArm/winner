@@ -668,9 +668,8 @@ const AI_COPILOT = (() => {
     container.innerHTML = `
       <!-- Floating Trigger Button -->
       <button class="ai-copilot-trigger" id="aiCopilotTrigger" onclick="AI_COPILOT.toggle()" title="เปิดตัวช่วย EduSched AI Copilot (Groq Powered)">
-        <div class="trigger-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div class="trigger-icon"><i class="fas fa-robot"></i></div>
         <span>AI Assistant</span>
-        <div class="trigger-pulse-dot"></div>
       </button>
 
       <!-- Floating Chat Panel -->
