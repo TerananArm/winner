@@ -3829,3 +3829,100 @@
   color: #475569;
   border-color: #cbd5e1;
 }
+
+/* ============================================================
+   DOMINO RIPPLE-SWAP CHAIN DIAGRAM (Dark + Light Theme)
+   ============================================================ */
+.ripple-chain-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ripple-node {
+  flex: 1 1 200px;
+  min-width: 190px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.ripple-node.ripple-empty-end {
+  flex: 0 1 140px;
+  min-width: 130px;
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.ripple-step-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.15);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-bottom: 5px;
+}
+
+.ripple-empty-end .ripple-step-badge {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.18);
+}
+
+.ripple-node-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+}
+
+.ripple-node-meta {
+  font-size: 11px;
+  color: var(--text-secondary, #94a3b8);
+  margin: 2px 0 6px;
+}
+
+.ripple-node-move {
+  font-size: 11.5px;
+  color: #34d399;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.ripple-node-move del {
+  color: #f87171;
+  opacity: 0.85;
+}
+
+.ripple-arrow {
+  font-size: 16px;
+  color: #c084fc;
+  padding: 0 2px;
+}
+
+[data-theme="light"] .ripple-node {
+  background: #ffffff;
+  border-color: #c084fc;
+}
+
+[data-theme="light"] .ripple-node.ripple-empty-end {
+  background: #ecfdf5;
+  border-color: #16a34a;
+}
+
+[data-theme="light"] .ripple-node-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .ripple-node-move {
+  color: #047857;
+}
+
+[data-theme="light"] .ripple-node-move del {
+  color: #dc2626;
+}

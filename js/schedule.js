@@ -6670,7 +6670,52 @@ const SCHED = (() => {
         }
       }
 
-      // 3. Fallback: keep same slot & assign a free qualified substitute teacher
+      // 3. Fallback: Domino Ripple-Swap (2-hop / 3-hop chain relocation)
+      if (!placedNew) {
+        const ripple = findDominoRippleChain(baseRows, idx, h, blockedDay, blockedPeriods, targetType === 'room' ? targetId : null);
+        if (ripple && ripple.chain.length > 0) {
+          ripple.chain.forEach(step => {
+            const targetRow = baseRows[step.idx];
+            // remove old occupancy
+            for (let p = step.oldStart; p <= step.oldEnd; p++) {
+              if (step.oldTeacher) occT.delete(`${step.oldDay}_${p}_${step.oldTeacher}`);
+              if (step.oldRoom) occR.delete(`${step.oldDay}_${p}_${step.oldRoom}`);
+              if (step.group_id) occG.delete(`${step.oldDay}_${p}_${step.group_id}`);
+            }
+            targetRow.day = step.newDay;
+            targetRow.period_start = step.newStart;
+            targetRow.period_end = step.newEnd;
+            targetRow.room_id = step.newRoom;
+            for (let p = step.newStart; p <= step.newEnd; p++) {
+              if (targetRow.teacher_id) occT.add(`${step.newDay}_${p}_${targetRow.teacher_id}`);
+              if (step.newRoom) occR.add(`${step.newDay}_${p}_${step.newRoom}`);
+              if (targetRow.group_id) occG.add(`${step.newDay}_${p}_${targetRow.group_id}`);
+            }
+            movedKeys.add(`${targetRow.day}_${targetRow.period_start}_${targetRow.subject_id}_${targetRow.group_id}`);
+          });
+          const primaryStep = ripple.chain[0];
+          moves.push({
+            subject_id: primaryStep.subject_id,
+            subject_name: primaryStep.subject_name,
+            group_id: primaryStep.group_id,
+            oldDay: primaryStep.oldDay,
+            oldStart: primaryStep.oldStart,
+            oldEnd: primaryStep.oldEnd,
+            oldRoom: primaryStep.oldRoom,
+            oldTeacher: primaryStep.oldTeacher,
+            newDay: primaryStep.newDay,
+            newStart: primaryStep.newStart,
+            newEnd: primaryStep.newEnd,
+            newRoom: primaryStep.newRoom,
+            newTeacher: primaryStep.oldTeacher,
+            rippleChain: ripple.chain,
+            resolved: true
+          });
+          continue;
+        }
+      }
+
+      // 4. Fallback: keep same slot & assign a free qualified substitute teacher
       if (!placedNew && targetType === 'teacher') {
         const qTeachers = h.getQualifiedTeachers(s.subject_id).filter(t => t.teacher_id !== s.teacher_id);
         for (const qt of qTeachers) {
@@ -7137,6 +7182,581 @@ const SCHED = (() => {
       showToast('success', 'มอบหมายครูสอนแทนสำเร็จ', `เปลี่ยนผู้สอนคาบ ${slot.day} คาบ ${slot.period_start}–${slot.period_end} เป็น ${newTeacher.teacher_name || newTeacherId} เรียบร้อยแล้ว`);
     } catch (err) {
       showToast('error', 'มอบหมายครูสอนแทนไม่สำเร็จ', err.message || 'ลองใหม่อีกครั้ง');
+    }
+  }
+
+  // ── 4. Domino Ripple-Swap Engine (2-Hop / 3-Hop Chain Relocation) ──
+  let _pendingRipplePlan = null;
+
+  function findDominoRippleChain(rows, sourceIdx, h, forbiddenDay = null, forbiddenPeriods = [], closedRoomId = null, preferredTarget = null) {
+    const src = rows[sourceIdx];
+    if (!src || src.subject_id === 'HOMEROOM') return null;
+
+    const getBlockersAt = (excludeMap, day, start, end, tId, rId, gId) => {
+      if (tId && h.teacherUnavailableMap.has(tId)) {
+        const unavail = h.teacherUnavailableMap.get(tId);
+        const uList = unavail[day.replace('วัน', '')] || unavail[day];
+        if (Array.isArray(uList)) {
+          for (let p = start; p <= end; p++) if (uList.includes(p)) return null; // hard teacher unavailable
+        }
+      }
+      const gBlocked = h.groupBlockedSlots.get(gId);
+      for (let p = start; p <= end; p++) {
+        if (gBlocked && gBlocked.has(`${day}_${p}`)) return null;
+      }
+
+      const blockers = [];
+      for (let i = 0; i < rows.length; i++) {
+        if (excludeMap.has(i)) continue;
+        const o = rows[i];
+        if (o.day !== day) continue;
+        if (Math.max(o.period_start, start) > Math.min(o.period_end, end)) continue;
+        if (o.teacher_id === tId || o.room_id === rId || o.group_id === gId) {
+          blockers.push(i);
+          if (blockers.length > 1) return blockers; // only need single-blocker chains
+        }
+      }
+      return blockers;
+    };
+
+    const getOverridesPos = (idx, overrides) => overrides.get(idx) || rows[idx];
+
+    const getBlockersWithOverrides = (overrides, day, start, end, tId, rId, gId, selfIdx) => {
+      if (tId && h.teacherUnavailableMap.has(tId)) {
+        const unavail = h.teacherUnavailableMap.get(tId);
+        const uList = unavail[day.replace('วัน', '')] || unavail[day];
+        if (Array.isArray(uList)) {
+          for (let p = start; p <= end; p++) if (uList.includes(p)) return null;
+        }
+      }
+      const gBlocked = h.groupBlockedSlots.get(gId);
+      for (let p = start; p <= end; p++) {
+        if (gBlocked && gBlocked.has(`${day}_${p}`)) return null;
+      }
+      const blockers = [];
+      for (let i = 0; i < rows.length; i++) {
+        if (i === selfIdx) continue;
+        const o = getOverridesPos(i, overrides);
+        if (o.day !== day) continue;
+        if (Math.max(o.period_start, start) > Math.min(o.period_end, end)) continue;
+        if (o.teacher_id === tId || o.room_id === rId || o.group_id === gId) {
+          blockers.push(i);
+          if (blockers.length > 1) return blockers;
+        }
+      }
+      return blockers;
+    };
+
+    const getCandidateTargetsFor = (idx, isPrimary) => {
+      const s = rows[idx];
+      const dur = Math.max(1, s.period_end - s.period_start + 1);
+      const subj = _subjects.find(x => x.subject_id === s.subject_id);
+      const isLab = (subj && subj.practice > 0) || false;
+      const validRooms = h.getStrictCandidateRooms(s.subject_id, isLab, h.seatsRequired([s.group_id]))
+        .filter(r => r !== closedRoomId);
+      const candRooms = [s.room_id, ...validRooms.filter(r => r !== s.room_id)].filter(r => r && r !== closedRoomId);
+
+      const slots = [];
+      if (isPrimary && preferredTarget && preferredTarget.day && preferredTarget.start) {
+        const pEnd = preferredTarget.start + dur - 1;
+        if (!(preferredTarget.start <= 4 && pEnd > 4) && pEnd <= 8) {
+          candRooms.forEach(rId => slots.push({ day: preferredTarget.day, start: preferredTarget.start, end: pEnd, room_id: rId }));
+        }
+      }
+
+      const daySlots = h.daytimeSlots
+        .filter(sl => sl.isMorning ? (sl.start + dur - 1 <= 4) : (sl.start + dur - 1 <= 8))
+        .filter(sl => {
+          if (!isPrimary || !forbiddenDay) return true;
+          if (sl.day !== forbiddenDay) return true;
+          const slEnd = sl.start + dur - 1;
+          return !forbiddenPeriods.some(fp => fp >= sl.start && fp <= slEnd);
+        })
+        .sort((a, b) => {
+          const aFirst = (a.start === 1 || a.start === 5) ? 0 : 1;
+          const bFirst = (b.start === 1 || b.start === 5) ? 0 : 1;
+          return aFirst !== bFirst ? aFirst - bFirst : a.start - b.start;
+        });
+
+      daySlots.forEach(sl => {
+        const st = sl.start, en = st + dur - 1;
+        candRooms.forEach(rId => slots.push({ day: sl.day, start: st, end: en, room_id: rId }));
+      });
+      return slots;
+    };
+
+    const makeStep = (idx, target) => {
+      const s = rows[idx];
+      const subj = _subjects.find(x => x.subject_id === s.subject_id);
+      return {
+        idx,
+        id: s.id,
+        subject_id: s.subject_id,
+        subject_name: subj?.subject_name || s.subject_id,
+        group_id: s.group_id,
+        oldTeacher: s.teacher_id,
+        oldDay: s.day,
+        oldStart: s.period_start,
+        oldEnd: s.period_end,
+        oldRoom: s.room_id,
+        newDay: target.day,
+        newStart: target.start,
+        newEnd: target.end,
+        newRoom: target.room_id
+      };
+    };
+
+    const srcTargets = getCandidateTargetsFor(sourceIdx, true);
+
+    // 1-Hop Direct Move
+    for (const tA of srcTargets) {
+      const ov = new Map();
+      const blockers = getBlockersWithOverrides(ov, tA.day, tA.start, tA.end, src.teacher_id, tA.room_id, src.group_id, sourceIdx);
+      if (blockers && blockers.length === 0) {
+        return { hops: 1, chain: [makeStep(sourceIdx, tA)] };
+      }
+    }
+
+    // 2-Hop Domino Ripple-Swap (A -> B -> Empty)
+    for (const tA of srcTargets.slice(0, 60)) {
+      const ov1 = new Map();
+      const blockers1 = getBlockersWithOverrides(ov1, tA.day, tA.start, tA.end, src.teacher_id, tA.room_id, src.group_id, sourceIdx);
+      if (!blockers1 || blockers1.length !== 1) continue;
+      const bIdx = blockers1[0];
+      const bSlot = rows[bIdx];
+      if (!bSlot || bSlot.subject_id === 'HOMEROOM') continue;
+
+      ov1.set(sourceIdx, { ...src, day: tA.day, period_start: tA.start, period_end: tA.end, room_id: tA.room_id });
+      const bTargets = getCandidateTargetsFor(bIdx, false);
+      for (const tB of bTargets.slice(0, 40)) {
+        const blockers2 = getBlockersWithOverrides(ov1, tB.day, tB.start, tB.end, bSlot.teacher_id, tB.room_id, bSlot.group_id, bIdx);
+        if (blockers2 && blockers2.length === 0) {
+          return { hops: 2, chain: [makeStep(sourceIdx, tA), makeStep(bIdx, tB)] };
+        }
+      }
+    }
+
+    // 3-Hop Domino Ripple-Swap (A -> B -> C -> Empty)
+    for (const tA of srcTargets.slice(0, 30)) {
+      const ov1 = new Map();
+      const blockers1 = getBlockersWithOverrides(ov1, tA.day, tA.start, tA.end, src.teacher_id, tA.room_id, src.group_id, sourceIdx);
+      if (!blockers1 || blockers1.length !== 1) continue;
+      const bIdx = blockers1[0];
+      const bSlot = rows[bIdx];
+      if (!bSlot || bSlot.subject_id === 'HOMEROOM') continue;
+
+      ov1.set(sourceIdx, { ...src, day: tA.day, period_start: tA.start, period_end: tA.end, room_id: tA.room_id });
+      const bTargets = getCandidateTargetsFor(bIdx, false);
+      for (const tB of bTargets.slice(0, 25)) {
+        const blockers2 = getBlockersWithOverrides(ov1, tB.day, tB.start, tB.end, bSlot.teacher_id, tB.room_id, bSlot.group_id, bIdx);
+        if (!blockers2 || blockers2.length !== 1) continue;
+        const cIdx = blockers2[0];
+        if (cIdx === sourceIdx) continue;
+        const cSlot = rows[cIdx];
+        if (!cSlot || cSlot.subject_id === 'HOMEROOM') continue;
+
+        const ov2 = new Map(ov1);
+        ov2.set(bIdx, { ...bSlot, day: tB.day, period_start: tB.start, period_end: tB.end, room_id: tB.room_id });
+        const cTargets = getCandidateTargetsFor(cIdx, false);
+        for (const tC of cTargets.slice(0, 25)) {
+          const blockers3 = getBlockersWithOverrides(ov2, tC.day, tC.start, tC.end, cSlot.teacher_id, tC.room_id, cSlot.group_id, cIdx);
+          if (blockers3 && blockers3.length === 0) {
+            return { hops: 3, chain: [makeStep(sourceIdx, tA), makeStep(bIdx, tB), makeStep(cIdx, tC)] };
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
+  async function openRippleSwapModal(preferredSlotId = null, preferredDay = null, preferredPeriod = null) {
+    const modal = document.getElementById('rippleSwapModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    if (_schedules.length === 0 || _teachers.length === 0) await loadAllData();
+
+    const sel = document.getElementById('rippleSlotSelect');
+    if (sel) {
+      const nonHr = (_schedules || []).filter(s => s.subject_id !== 'HOMEROOM');
+      sel.innerHTML = nonHr.map(s => {
+        const subj = _subjects.find(x => x.subject_id === s.subject_id);
+        return `<option value="${s.id}" ${Number(preferredSlotId) === s.id ? 'selected' : ''}>${s.subject_id} (${subj?.subject_name || ''}) · กลุ่ม ${s.group_id} · ${s.day} คาบ ${s.period_start}-${s.period_end} (${s.room_id})</option>`;
+      }).join('');
+    }
+    if (preferredDay) {
+      const dSel = document.getElementById('rippleTargetDay');
+      if (dSel) dSel.value = preferredDay;
+    }
+    if (preferredPeriod) {
+      const pSel = document.getElementById('rippleTargetPeriod');
+      if (pSel) pSel.value = String(preferredPeriod);
+    }
+    _pendingRipplePlan = null;
+    const out = document.getElementById('rippleResultBox');
+    if (out) out.classList.add('hidden');
+  }
+
+  function closeRippleSwapModal() {
+    const modal = document.getElementById('rippleSwapModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  async function triggerRippleFromDragConflict() {
+    if (!_pendingMovePlan || !_pendingMovePlan.slot) return;
+    const plan = _pendingMovePlan;
+    closeDragConflictModal();
+    await openRippleSwapModal(plan.slot.id, plan.targetDay, plan.targetPeriod);
+    await runDominoRippleSwap();
+  }
+
+  async function runDominoRippleSwap() {
+    const slotId = parseInt(document.getElementById('rippleSlotSelect')?.value, 10);
+    const targetDay = document.getElementById('rippleTargetDay')?.value || '';
+    const targetPeriod = parseInt(document.getElementById('rippleTargetPeriod')?.value, 10) || 0;
+    const outEl = document.getElementById('rippleResultBox');
+    if (!outEl || !slotId) return;
+
+    outEl.classList.remove('hidden');
+    outEl.innerHTML = `
+      <div class="skeleton-status-label">
+        <span class="skeleton-pulse-dot"></span>
+        <span>กำลังค้นหาสายโซ่การสลับคาบ (Domino Ripple-Swap 1–3 ทอด) บนข้อมูลจริง...</span>
+      </div>
+      <div class="skeleton-card"><div class="skeleton-line lg"></div><div class="skeleton-line md"></div></div>
+    `;
+    await new Promise(r => setTimeout(r, 25));
+
+    try {
+      const t0 = performance.now();
+      const ctx = cloneBenchmarkContext();
+      const h = buildCtxHelpers(ctx);
+      const rows = _schedules.map(s => ({ ...s }));
+      const sourceIdx = rows.findIndex(s => s.id === slotId);
+      if (sourceIdx < 0) {
+        outEl.innerHTML = '<div style="color:#f87171;">ไม่พบคาบเรียนที่เลือกในตารางปัจจุบันครับ</div>';
+        return;
+      }
+
+      const pref = (targetDay && targetPeriod) ? { day: targetDay, start: targetPeriod } : null;
+      const result = findDominoRippleChain(rows, sourceIdx, h, null, null, null, pref);
+      const elapsed = performance.now() - t0;
+
+      if (!result) {
+        _pendingRipplePlan = null;
+        outEl.innerHTML = `<div style="color:#fbbf24;">ไม่พบสายโซ่การสลับแบบ 1–3 ทอดที่ปลอดข้อขัดแย้งสำหรับคาบนี้ในเงื่อนไขที่เลือก (ใช้เวลาค้นหา ${elapsed.toFixed(1)} ms)</div>`;
+        return;
+      }
+
+      // Apply in memory to verify 0 new conflicts
+      result.chain.forEach(step => {
+        const r = rows[step.idx];
+        r.day = step.newDay;
+        r.period_start = step.newStart;
+        r.period_end = step.newEnd;
+        r.room_id = step.newRoom;
+      });
+      const audit = auditScheduleSnapshot(rows, ctx);
+      _pendingRipplePlan = { ...result, elapsed, audit };
+
+      const chainHtml = result.chain.map((step, idx) => `
+        <div class="ripple-node">
+          <div class="ripple-step-badge">ทอดที่ ${idx + 1}</div>
+          <div class="ripple-node-title">${step.subject_id} — ${step.subject_name}</div>
+          <div class="ripple-node-meta">กลุ่ม ${step.group_id} · ครู ${step.oldTeacher}</div>
+          <div class="ripple-node-move">
+            <del>${step.oldDay} คาบ ${step.oldStart}–${step.oldEnd} (${step.oldRoom})</del>
+            <i class="fas fa-arrow-right"></i>
+            <strong>${step.newDay} คาบ ${step.newStart}–${step.newEnd} (${step.newRoom})</strong>
+          </div>
+        </div>
+        ${idx < result.chain.length - 1 ? '<div class="ripple-arrow"><i class="fas fa-arrow-right"></i></div>' : '<div class="ripple-arrow"><i class="fas fa-check-circle" style="color:#34d399;"></i></div>'}
+      `).join('') + `
+        <div class="ripple-node ripple-empty-end">
+          <div class="ripple-step-badge">ปลายทาง</div>
+          <div class="ripple-node-title">ช่องว่างปลอดชน</div>
+          <div class="ripple-node-meta">Zero Collision Verified</div>
+        </div>
+      `;
+
+      outEl.innerHTML = `
+        <div class="whatif-summary-title">
+          <i class="fas fa-diagram-next" style="color:#34d399;"></i>
+          พบทางออกแบบ ${result.hops} ทอด (ใช้เวลา ${elapsed.toFixed(1)} ms · Hard Conflict รวม: ${audit.hardConflicts} จุด · Hash: <code>${audit.hash}</code>)
+        </div>
+        <div class="ripple-chain-diagram">${chainHtml}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px;">
+          <span class="whatif-note" style="margin:0;">ยังไม่ได้แก้ฐานข้อมูลจริง จนกว่าจะกดปุ่มยืนยัน</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.applyPendingRipplePlan()">
+            <i class="fas fa-check"></i> ยืนยันสลับคาบลูกโซ่ (บันทึกลงฐานข้อมูล)
+          </button>
+        </div>
+      `;
+    } catch (err) {
+      outEl.innerHTML = `<div style="color:#f87171;">เกิดข้อผิดพลาด: ${err.message}</div>`;
+    }
+  }
+
+  async function applyPendingRipplePlan() {
+    const isAdmin = (window.AUTH && window.AUTH.getUser && window.AUTH.getUser().role === 'admin');
+    if (!isAdmin) {
+      showToast('warning', 'ไม่มีสิทธิ์ดำเนินการ', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถบันทึกการสลับคาบได้');
+      return;
+    }
+    if (!_pendingRipplePlan || !_pendingRipplePlan.chain) return;
+
+    try {
+      for (const step of _pendingRipplePlan.chain) {
+        const { error } = await db
+          .from(TABLES.SCHEDULES)
+          .update({
+            day: step.newDay,
+            period_start: step.newStart,
+            period_end: step.newEnd,
+            room_id: step.newRoom
+          })
+          .eq('id', step.id);
+        if (error) throw error;
+      }
+      const hops = _pendingRipplePlan.hops;
+      _pendingRipplePlan = null;
+      closeRippleSwapModal();
+      await loadAllData();
+      render();
+      showToast('success', 'สลับคาบลูกโซ่สำเร็จ', `อัปเดตการสลับ ${hops} ทอดลงฐานข้อมูลเรียบร้อยแล้ว`);
+    } catch (err) {
+      showToast('error', 'บันทึกการสลับคาบไม่สำเร็จ', err.message || 'ลองใหม่อีกครั้ง');
+    }
+  }
+
+  // ── 5. AI Bottleneck & "What-to-Hire" Advisor (Real Simulation Proof) ──
+  async function openBottleneckModal() {
+    const modal = document.getElementById('bottleneckModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    await runBottleneckAdvisor();
+  }
+
+  function closeBottleneckModal() {
+    const modal = document.getElementById('bottleneckModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  async function runBottleneckAdvisor() {
+    const bodyEl = document.getElementById('bottleneckReportBody');
+    if (!bodyEl) return;
+
+    bodyEl.innerHTML = `
+      <div class="skeleton-status-label">
+        <span class="skeleton-pulse-dot"></span>
+        <span>กำลังวิเคราะห์คอขวดและจำลองทางแก้ (เพิ่มห้อง / เพิ่มครู) บนข้อมูลจริงในหน่วยความจำ...</span>
+      </div>
+      <div class="skeleton-cards-grid" style="margin-bottom:12px;">
+        <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:20px;width:60%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:20px;width:60%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line sm"></div><div class="skeleton-line" style="height:20px;width:60%;"></div></div>
+      </div>
+      <div class="skeleton-card"><div class="skeleton-line lg"></div><div class="skeleton-line md"></div></div>
+    `;
+    await new Promise(r => setTimeout(r, 30));
+
+    try {
+      await loadAllData();
+      const seed = parseInt(document.getElementById('sched-seed')?.value, 10) || 1;
+      const baseCtx = cloneBenchmarkContext();
+      const baseRes = solveScheduleInMemory(baseCtx, 'hybrid', seed);
+      const h = buildCtxHelpers(baseCtx);
+
+      // Analyze real saturation in current DB
+      const teacherHours = {};
+      baseRes.schedules.forEach(s => {
+        if (!s.teacher_id || s.subject_id === 'HOMEROOM') return;
+        teacherHours[s.teacher_id] = (teacherHours[s.teacher_id] || 0) + Math.max(1, s.period_end - s.period_start + 1);
+      });
+
+      const saturatedTeachers = baseCtx.teachers
+        .map(t => {
+          const maxH = parseInt(t.max_hours, 10) || 20;
+          const used = teacherHours[t.teacher_id] || 0;
+          return { t, used, maxH, ratio: used / Math.max(1, maxH) };
+        })
+        .filter(x => x.ratio >= 0.85)
+        .sort((a, b) => b.ratio - a.ratio);
+
+      const roomHours = {};
+      baseRes.schedules.forEach(s => {
+        if (!s.room_id) return;
+        roomHours[s.room_id] = (roomHours[s.room_id] || 0) + Math.max(1, s.period_end - s.period_start + 1);
+      });
+      const saturatedRooms = baseCtx.rooms
+        .map(r => {
+          const used = roomHours[r.room_id] || 0;
+          return { r, used, capSlots: 40, ratio: used / 40 };
+        })
+        .sort((a, b) => b.ratio - a.ratio);
+
+      // Find which department has highest teacher demand vs capacity
+      const deptStats = { auto: { name: 'ช่างยนต์', demand: 0, cap: 0 }, elec: { name: 'ไฟฟ้า/อิเล็กฯ', demand: 0, cap: 0 }, com: { name: 'คอมพิวเตอร์/IT', demand: 0, cap: 0 }, general: { name: 'สามัญ/พื้นฐาน', demand: 0, cap: 0 } };
+      h.courseOfferings.forEach(c => {
+        const d = h.getSubjectDepartment(c.subject_id);
+        if (deptStats[d]) deptStats[d].demand += c.totalHours;
+      });
+      baseCtx.teachers.forEach(t => {
+        const maxH = parseInt(t.max_hours, 10) || 20;
+        const tid = t.teacher_id;
+        Object.keys(deptStats).forEach(d => {
+          const qList = h.getQualifiedTeachers(d === 'auto' ? '20101-0000' : d === 'elec' ? '20104-0000' : d === 'com' ? '20204-0000' : '20000-0000');
+          if (qList.some(qt => qt.teacher_id === tid)) deptStats[d].cap += maxH;
+        });
+      });
+
+      const bottleneckDeptKey = Object.keys(deptStats)
+        .sort((a, b) => (deptStats[b].demand - deptStats[b].cap) - (deptStats[a].demand - deptStats[a].cap))[0];
+      const bottleneckDept = deptStats[bottleneckDeptKey];
+
+      // Run REAL What-to-Hire / What-to-Add simulations in memory
+      const scenarios = [];
+
+      if (baseRes.unplacedBlocks > 0 || baseRes.overloadConflicts > 0) {
+        // Scenario 1: Add +1 Room of the most saturated type
+        const topRoom = saturatedRooms[0]?.r;
+        const ctxAddRoom = cloneBenchmarkContext();
+        ctxAddRoom.rooms.push({
+          room_id: `${topRoom?.room_id || 'R'}_ADD1`,
+          room_name: `ห้องเสริม (${topRoom?.room_type || 'ทั่วไป'})`,
+          room_type: topRoom?.room_type || 'บรรยาย',
+          capacity: topRoom?.capacity || 40
+        });
+        const resRoom = solveScheduleInMemory(ctxAddRoom, 'hybrid', seed);
+        scenarios.push({
+          title: `จำลองเพิ่มห้อง "${topRoom?.room_type || topRoom?.room_id || 'ปฏิบัติการ'}" +1 ห้อง`,
+          unplacedAfter: resRoom.unplacedBlocks,
+          overloadAfter: resRoom.overloadConflicts,
+          hardAfter: resRoom.hardConflicts,
+          timeMs: resRoom.timeMs
+        });
+
+        // Scenario 2: Add +1 Teacher in bottleneck department
+        const ctxAddTeacher = cloneBenchmarkContext();
+        ctxAddTeacher.teachers.push({
+          teacher_id: 'T_HIRE_1',
+          teacher_name: `ครูใหม่แผนก${bottleneckDept.name}`,
+          department: bottleneckDept.name,
+          max_hours: 24
+        });
+        const resTeacher = solveScheduleInMemory(ctxAddTeacher, 'hybrid', seed);
+        scenarios.push({
+          title: `จำลองเพิ่มครูแผนก "${bottleneckDept.name}" +1 ท่าน (24 ชม.)`,
+          unplacedAfter: resTeacher.unplacedBlocks,
+          overloadAfter: resTeacher.overloadConflicts,
+          hardAfter: resTeacher.hardConflicts,
+          timeMs: resTeacher.timeMs
+        });
+
+        // Scenario 3: Combined +1 Room & +1 Teacher
+        const ctxBoth = cloneBenchmarkContext();
+        ctxBoth.rooms.push({
+          room_id: `${topRoom?.room_id || 'R'}_ADD1`,
+          room_name: `ห้องเสริม (${topRoom?.room_type || 'ทั่วไป'})`,
+          room_type: topRoom?.room_type || 'บรรยาย',
+          capacity: topRoom?.capacity || 40
+        });
+        ctxBoth.teachers.push({
+          teacher_id: 'T_HIRE_1',
+          teacher_name: `ครูใหม่แผนก${bottleneckDept.name}`,
+          department: bottleneckDept.name,
+          max_hours: 24
+        });
+        const resBoth = solveScheduleInMemory(ctxBoth, 'hybrid', seed);
+        scenarios.push({
+          title: `จำลองเพิ่มทั้งคู่ (+1 ห้อง "${topRoom?.room_type || 'เฉพาะทาง'}" และ +1 ครูแผนก "${bottleneckDept.name}")`,
+          unplacedAfter: resBoth.unplacedBlocks,
+          overloadAfter: resBoth.overloadConflicts,
+          hardAfter: resBoth.hardConflicts,
+          timeMs: resBoth.timeMs
+        });
+      }
+
+      bodyEl.innerHTML = `
+        <div class="whatif-metrics-grid" style="margin-bottom:14px;">
+          <div class="whatif-stat">
+            <span>สถานะปัจจุบัน (Seed ${seed})</span>
+            <strong>Unplaced ${baseRes.unplacedBlocks} บล็อก · Overload ${baseRes.overloadConflicts} คน</strong>
+          </div>
+          <div class="whatif-stat">
+            <span>ครูที่ใช้งานเกือบเต็มเพดาน (≥85%)</span>
+            <strong>${saturatedTeachers.length} ท่าน</strong>
+          </div>
+          <div class="whatif-stat">
+            <span>ห้องที่ใช้หนาแน่นสูงสุด</span>
+            <strong>${saturatedRooms[0] ? `${saturatedRooms[0].r.room_id} (${Math.round(saturatedRooms[0].ratio * 100)}%)` : '-'}</strong>
+          </div>
+          <div class="whatif-stat">
+            <span>แผนกที่ภาระตึงตัวสุด</span>
+            <strong>${bottleneckDept.name} (ต้องการ ${bottleneckDept.demand} ชม.)</strong>
+          </div>
+        </div>
+
+        ${scenarios.length === 0 ? `
+          <div class="whatif-result-box" style="margin-top:0;">
+            <div class="whatif-summary-title" style="color:#34d399;"><i class="fas fa-circle-check"></i> ยอดเยี่ยม! ข้อมูลจริงชุดนี้จัดได้ครบ 100% (0 Unplaced · 0 Overload · 0 Conflict)</div>
+            <div class="whatif-note">ยังไม่มีคอขวดที่ต้องเพิ่มทรัพยากร แต่สามารถดูครูและห้องที่ใกล้เต็มได้จากรายการด้านล่าง</div>
+          </div>
+        ` : `
+          <div class="whatif-summary-title"><i class="fas fa-flask"></i> ผลพิสูจน์การจำลองแก้คอขวดในหน่วยความจำ (ก่อน → หลัง)</div>
+          <div class="bench-table-wrap" style="margin-bottom:14px;">
+            <table class="bench-table">
+              <thead>
+                <tr>
+                  <th style="text-align:left;">แนวทางแก้ไขที่จำลอง</th>
+                  <th>Unplaced (เดิม ${baseRes.unplacedBlocks})</th>
+                  <th>Overload (เดิม ${baseRes.overloadConflicts})</th>
+                  <th>Hard Conflict</th>
+                  <th>เวลาคำนวณ</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${scenarios.map(sc => `
+                  <tr class="${sc.unplacedAfter === 0 && sc.overloadAfter === 0 ? 'bench-row-highlight' : ''}">
+                    <td class="bench-metric-name">${sc.title}</td>
+                    <td><strong>${baseRes.unplacedBlocks} → ${sc.unplacedAfter}</strong> บล็อก</td>
+                    <td><strong>${baseRes.overloadConflicts} → ${sc.overloadAfter}</strong> คน</td>
+                    <td>${sc.hardAfter} จุด</td>
+                    <td>${sc.timeMs.toFixed(1)} ms</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+
+        <div class="whatif-cards-grid">
+          <div class="whatif-card">
+            <div class="whatif-card-title"><i class="fas fa-chalkboard-user" style="color:#f59e0b;"></i> ครูที่ภาระงานตึงตัว (Top 5)</div>
+            <div class="sub-cands-list" style="margin-top:4px;">
+              ${saturatedTeachers.slice(0, 5).map(x => `
+                <div class="sub-cand-row">
+                  <span>${x.t.teacher_name || x.t.teacher_id} (${x.t.teacher_id})</span>
+                  <strong>${x.used} / ${x.maxH} ชม.</strong>
+                </div>
+              `).join('') || '<div class="whatif-note">ไม่มีครูที่ภาระงาน ≥85%</div>'}
+            </div>
+          </div>
+          <div class="whatif-card">
+            <div class="whatif-card-title"><i class="fas fa-door-open" style="color:#38bdf8;"></i> ห้องที่ใช้งานสูงสุด (Top 5)</div>
+            <div class="sub-cands-list" style="margin-top:4px;">
+              ${saturatedRooms.slice(0, 5).map(x => `
+                <div class="sub-cand-row">
+                  <span>${x.r.room_name || x.r.room_id} (${x.r.room_id})</span>
+                  <strong>${x.used} / 40 คาบ (${Math.round(x.ratio * 100)}%)</strong>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      bodyEl.innerHTML = `<div style="color:#f87171;">เกิดข้อผิดพลาดในการวิเคราะห์: ${err.message}</div>`;
     }
   }
 
@@ -7687,6 +8307,14 @@ const SCHED = (() => {
     closeSubstituteModal,
     findSubstituteTeachers,
     assignSubstituteTeacher,
+    openRippleSwapModal,
+    closeRippleSwapModal,
+    runDominoRippleSwap,
+    applyPendingRipplePlan,
+    triggerRippleFromDragConflict,
+    openBottleneckModal,
+    closeBottleneckModal,
+    runBottleneckAdvisor,
     updateManualSpeedupComparison,
     openPresentationModal,
     closePresentationModal,

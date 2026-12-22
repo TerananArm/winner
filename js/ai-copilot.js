@@ -1031,6 +1031,22 @@ const AI_COPILOT = (() => {
       return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อใช้งานระบบหาครูสอนแทนอัตโนมัติครับ</p>`;
     }
 
+    if (/ripple|สลับลูกโซ่|โดมิโน|domino/i.test(rawText)) {
+      if (typeof SCHED !== 'undefined' && typeof SCHED.openRippleSwapModal === 'function') {
+        setTimeout(() => SCHED.openRippleSwapModal(), 120);
+        return `<p>🔗 เปิดเครื่องมือ <strong>Domino Ripple-Swap Engine</strong> (สลับคาบลูกโซ่ 1–3 ทอดแบบ 0 Conflict) ให้เรียบร้อยแล้วครับ</p>`;
+      }
+      return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อใช้งาน Domino Ripple-Swap ครับ</p>`;
+    }
+
+    if (/คอขวด|bottleneck|what-?to-?hire|เพิ่มครู|เพิ่มห้อง.*ถึงจะครบ/i.test(rawText)) {
+      if (typeof SCHED !== 'undefined' && typeof SCHED.openBottleneckModal === 'function') {
+        setTimeout(() => SCHED.openBottleneckModal(), 120);
+        return `<p>🧠 เปิด <strong>AI Bottleneck &amp; What-to-Hire Advisor</strong> กำลังวิเคราะห์คอขวดและจำลองทางแก้บนข้อมูลจริงครับ</p>`;
+      }
+      return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อดู AI Bottleneck Advisor ครับ</p>`;
+    }
+
     // ─────────────────────────────────────────────────────────
     // 0B. What-If Simulation ผ่านแชต/เสียง ("ถ้าอาจารย์ A ลาวันอังคารเช้า ลองจัดให้ดูหน่อย")
     // ─────────────────────────────────────────────────────────
@@ -1084,18 +1100,29 @@ const AI_COPILOT = (() => {
       const movesList = Array.isArray(simRes.moves) ? simRes.moves : [];
       const movesHtml = movesList.length === 0
         ? `<div class="copilot-move-item ok"><i class="fas fa-check-circle"></i> ไม่มีคาบที่ชนในช่วงที่เลือก (ตารางเดิมไม่เปลี่ยนแปลง)</div>`
-        : movesList.map(m => m.resolved
-            ? `<div class="copilot-move-item ok">
-                <i class="fas fa-arrow-right-arrow-left"></i>
+        : movesList.map(m => {
+            if (!m.resolved) {
+              return `<div class="copilot-move-item warn">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span><strong>${escapeHtml(m.subject_id)}</strong> (${escapeHtml(m.oldDay)} คาบ ${m.oldStart}–${m.oldEnd}): ไม่พบช่องว่างที่ย้ายได้โดยไม่ชน แนะนำใช้หน้า <strong>หาครูสอนแทน</strong></span>
+              </div>`;
+            }
+            const chainLine = (m.rippleChain && m.rippleChain.length > 1)
+              ? `<div style="margin-top:4px; font-size:10.5px; color:#7dd3fc;">
+                  🔗 <strong>Domino Ripple-Swap (${m.rippleChain.length} ทอด):</strong>
+                  ${m.rippleChain.map(st => `${escapeHtml(st.subject_id)} (${escapeHtml(st.oldDay)} ${st.oldStart}–${st.oldEnd} → ${escapeHtml(st.newDay)} ${st.newStart}–${st.newEnd})`).join(' ➜ ')}
+                 </div>`
+              : '';
+            return `<div class="copilot-move-item ok">
+              <i class="fas fa-arrow-right-arrow-left"></i>
+              <div>
                 <span><strong>${escapeHtml(m.subject_id)}</strong> (กลุ่ม ${escapeHtml(m.group_id)}):
                 <del>${escapeHtml(m.oldDay)} คาบ ${m.oldStart}–${m.oldEnd} (${escapeHtml(m.oldRoom)})</del>
                 → <strong>${escapeHtml(m.newDay)} คาบ ${m.newStart}–${m.newEnd} (${escapeHtml(m.newRoom)}${m.newTeacher !== m.oldTeacher ? `, ครู ${escapeHtml(m.newTeacher)} สอนแทน` : ''})</strong></span>
-              </div>`
-            : `<div class="copilot-move-item warn">
-                <i class="fas fa-triangle-exclamation"></i>
-                <span><strong>${escapeHtml(m.subject_id)}</strong> (${escapeHtml(m.oldDay)} คาบ ${m.oldStart}–${m.oldEnd}): ไม่พบช่องว่างที่ย้ายได้โดยไม่ชน แนะนำใช้หน้า <strong>หาครูสอนแทน</strong></span>
-              </div>`
-          ).join('');
+                ${chainLine}
+              </div>
+            </div>`;
+          }).join('');
 
       return `
         <p>🧪 <strong>จำลองย้ายเฉพาะคาบที่กระทบเสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>

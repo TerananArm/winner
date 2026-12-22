@@ -283,6 +283,14 @@
                 style="font-family:monospace; color:#38bdf8;">รอการตรวจสอบ</strong></span>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openRippleSwapModal()"
+              title="AI ต่อรองสลับคาบแบบลูกโซ่ 1–3 ทอด เมื่อไม่มีช่องว่างตรงๆ (Domino Ripple-Swap)">
+              <i class="fas fa-diagram-next" style="color:#a855f7;"></i> สลับลูกโซ่ (Ripple-Swap)
+            </button>
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openBottleneckModal()"
+              title="วิเคราะห์คอขวดและจำลองพิสูจน์ว่าต้องเพิ่มครู/ห้องไหนถึงจัดได้ครบ 100%">
+              <i class="fas fa-magnifying-glass-plus" style="color:#f43f5e;"></i> วิเคราะห์คอขวด (What-to-Hire)
+            </button>
             <button class="btn btn-ghost btn-xs" onclick="SCHED.openHeatmapModal()"
               title="ดู Heatmap ความหนาแน่นการใช้ห้องและภาระงานครูรายวัน">
               <i class="fas fa-fire" style="color:#f97316;"></i> Heatmap ห้อง/ครู
@@ -888,9 +896,12 @@
       </div>
 
       <div class="modal-footer"
-        style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px;">
+        style="display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px;">
         <button class="btn btn-ghost" onclick="SCHED.closeDragConflictModal()" style="font-weight: 600;">
           <i class="fas fa-arrow-rotate-left"></i> ยกเลิก (ไม่ย้าย)
+        </button>
+        <button class="btn btn-primary" onclick="SCHED.triggerRippleFromDragConflict()" style="font-weight: 600;">
+          <i class="fas fa-diagram-next"></i> ให้ AI สลับลูกโซ่ (0 ชน)
         </button>
         <button class="btn btn-danger" id="btnConfirmDragConflict" onclick="SCHED.confirmForceMoveSlot()"
           style="background: #dc2626; border-color: #ef4444; color: #fff; font-weight: 600;">
@@ -1385,6 +1396,90 @@
 
       <div class="modal-footer" style="margin-top:14px;">
         <button type="button" class="btn btn-ghost" onclick="SCHED.closeSubstituteModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Domino Ripple-Swap Engine (สลับคาบลูกโซ่ 1–3 ทอด) ── -->
+  <div class="modal-overlay hidden" id="rippleSwapModal">
+    <div class="modal bench-modal-dialog" style="max-width: 920px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#c084fc; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-diagram-next"></i> Domino Ripple-Swap Engine — AI ต่อรองสลับคาบลูกโซ่
+          </div>
+          <div class="bench-subtitle">
+            เมื่อไม่มีช่องว่างตรงๆ ระบบจะค้นหาสายโซ่การสลับ A → B → C → ช่องว่าง แบบ 0 ข้อขัดแย้ง และแสดงตัวอย่างก่อนกดยืนยัน
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeRippleSwapModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div class="bench-controls-bar" style="margin-top:12px;">
+        <div class="bench-ctrl-group" style="flex:1; min-width:240px;">
+          <label for="rippleSlotSelect">เลือกคาบเรียนที่ต้องการย้าย</label>
+          <select id="rippleSlotSelect" class="bench-input"></select>
+        </div>
+        <div class="bench-ctrl-group">
+          <label for="rippleTargetDay">วันปลายทาง (ถ้าเจาะจง)</label>
+          <select id="rippleTargetDay" class="bench-input">
+            <option value="">-- อัตโนมัติ (วันใดก็ได้) --</option>
+            <option value="วันจันทร์">วันจันทร์</option>
+            <option value="วันอังคาร">วันอังคาร</option>
+            <option value="วันพุธ">วันพุธ</option>
+            <option value="วันพฤหัสบดี">วันพฤหัสบดี</option>
+            <option value="วันศุกร์">วันศุกร์</option>
+          </select>
+        </div>
+        <div class="bench-ctrl-group">
+          <label for="rippleTargetPeriod">คาบเริ่ม (ถ้าเจาะจง)</label>
+          <select id="rippleTargetPeriod" class="bench-input">
+            <option value="0">-- อัตโนมัติ --</option>
+            <option value="1">คาบ 1 (08:00)</option>
+            <option value="2">คาบ 2 (09:00)</option>
+            <option value="3">คาบ 3 (10:00)</option>
+            <option value="4">คาบ 4 (11:00)</option>
+            <option value="5">คาบ 5 (13:00)</option>
+            <option value="6">คาบ 6 (14:00)</option>
+            <option value="7">คาบ 7 (15:00)</option>
+            <option value="8">คาบ 8 (16:00)</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.runDominoRippleSwap()">
+          <i class="fas fa-wand-magic-sparkles"></i> ค้นหาทางสลับลูกโซ่
+        </button>
+      </div>
+
+      <div id="rippleResultBox" class="whatif-result-box hidden"></div>
+
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closeRippleSwapModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: AI Bottleneck & What-to-Hire Advisor ── -->
+  <div class="modal-overlay hidden" id="bottleneckModal">
+    <div class="modal bench-modal-dialog" style="max-width: 920px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#fb7185; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-magnifying-glass-plus"></i> AI Bottleneck &amp; “What-to-Hire” Advisor
+          </div>
+          <div class="bench-subtitle">
+            วิเคราะห์จุดคอขวดจากข้อมูลจริงใน Supabase พร้อมจำลองพิสูจน์ว่าต้องเพิ่มครู/ห้องไหนถึงจัดได้ครบ 100%
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeBottleneckModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div id="bottleneckReportBody" style="margin-top:14px;"></div>
+
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.runBottleneckAdvisor()">
+          <i class="fas fa-rotate"></i> วิเคราะห์และจำลองใหม่
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closeBottleneckModal()">ปิด</button>
       </div>
     </div>
   </div>
