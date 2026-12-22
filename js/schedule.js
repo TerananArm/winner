@@ -1258,8 +1258,8 @@ const SCHED = (() => {
       </div>
 
       ${total > 0 ? `
-        <div style="background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.32); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:#fde68a; line-height:1.5;">
-          <i class="fas fa-lightbulb" style="color:#fbbf24; margin-right:6px;"></i>
+        <div class="audit-quick-fix">
+          <i class="fas fa-lightbulb"></i>
           <strong>วิธีแก้ไขด่วน:</strong> ลากคาบที่ชนไปวางในช่องว่างอื่น, เปลี่ยนห้อง/ครูสอนแทน, ปรับ max_hours ในหน้าอาจารย์ หรือกด “จัดตารางอัตโนมัติ” ใหม่
         </div>
       ` : ''}
@@ -1283,7 +1283,7 @@ const SCHED = (() => {
                       <i class="fas ${c.isWarning ? 'fa-triangle-exclamation' : 'fa-circle-xmark'}"></i> ${it.reason}
                     </div>
                     ${it.cause ? `<div style="color:#cbd5e1; margin-bottom:4px;"><strong style="color:#94a3b8;"><i class="fas fa-magnifying-glass"></i> สาเหตุที่ขัดแย้ง:</strong> ${it.cause}</div>` : ''}
-                    <div style="color:#a7f3d0; background:rgba(16,185,129,0.08); border-left:3px solid #10b981; padding:6px 10px; border-radius:4px; margin-top:6px;"><strong><i class="fas fa-lightbulb"></i> วิธีแก้ไขที่แนะนำ:</strong> ${it.suggestion || 'ย้ายคาบนี้ไปช่วงเวลาที่ว่าง หรือตรวจสอบข้อมูลครู/ห้องในระบบ'}</div>
+                    <div class="audit-suggestion-tip"><strong><i class="fas fa-lightbulb"></i> วิธีแก้ไขที่แนะนำ:</strong> ${it.suggestion || 'ย้ายคาบนี้ไปช่วงเวลาที่ว่าง หรือตรวจสอบข้อมูลครู/ห้องในระบบ'}</div>
                   </div>
                 `).join('')}
               </div>
@@ -3038,7 +3038,7 @@ const SCHED = (() => {
         <div style="flex:1;">
           <div class="c-title">${c.title}</div>
           <div class="c-detail">${c.detail}</div>
-          ${c.fix ? `<div style="margin-top:5px; font-size:11.5px; color:#fde68a; background:rgba(245,158,11,0.12); border-left:3px solid #f59e0b; padding:4px 8px; border-radius:4px;"><i class="fas fa-lightbulb" style="color:#fbbf24; margin-right:4px;"></i><strong>วิธีแก้:</strong> ${c.fix}</div>` : ''}
+          ${c.fix ? `<div class="conflict-fix-tip"><i class="fas fa-lightbulb"></i><strong>วิธีแก้:</strong> ${c.fix}</div>` : ''}
         </div>
       </div>
     `).join('');
