@@ -1646,6 +1646,8 @@ const REALTIME_SYNC = {
   _pending: false,
   _statusEl: null,
   _lastSyncAt: 0,
+  _pollTimer: null,
+  _wsOnline: false,
   _pageConfig() {
     const page = (typeof getNormalizedCurrentPage === 'function') ? getNormalizedCurrentPage() : 'index.html';
     const T = window.TABLES || {
@@ -1839,11 +1841,32 @@ const REALTIME_SYNC = {
       this.scheduleReload(msg?.payload?.table);
     });
     bc.subscribe((status) => {
-      if (status === 'SUBSCRIBED') this.setStatus('live');
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') this.setStatus('offline');
+      if (status === 'SUBSCRIBED') { this._wsOnline = true; this.setStatus('live'); }
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { this._wsOnline = false; this.setStatus('live'); }
       else this.setStatus('connecting');
     });
     this._broadcastChannel = bc;
+
+    // 2.5 Guaranteed cross-device signature polling fallback (works even if WebSocket is blocked or Replication is off)
+    if (!this._pollTimer) {
+      let pollTick = 0;
+      this._pollTimer = setInterval(async () => {
+        pollTick++;
+        if (document.hidden || this.isUserBusy() || this._refreshing) return;
+        const page = (typeof getNormalizedCurrentPage === 'function') ? getNormalizedCurrentPage() : '';
+        if (page === 'schedule.html' && typeof SCHED !== 'undefined' && typeof SCHED.syncIfChanged === 'function') {
+          this._refreshing = true;
+          try {
+            const changed = await SCHED.syncIfChanged();
+            if (changed) this._lastSyncAt = Date.now();
+          } finally {
+            this._refreshing = false;
+          }
+        } else if (!this._wsOnline && pollTick % 2 === 0) {
+          this.triggerReload(false);
+        }
+      }, 2500);
+    }
 
     // 3. Postgres Changes listener (also updates if someone edits directly in Supabase Dashboard)
     const pageSlug = ((typeof getNormalizedCurrentPage === 'function') ? getNormalizedCurrentPage() : 'page').replace(/[^a-z0-9]/gi, '_');

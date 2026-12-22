@@ -251,6 +251,56 @@ const SCHED = (() => {
     });
   }
 
+  let _lastSchedSig = '';
+
+  function computeSchedulesSig(rows) {
+    if (!Array.isArray(rows) || !rows.length) return '0:0';
+    // Order-independent hash so order differences don't trigger false reloads
+    let xorSum = 0;
+    let addSum = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const str = `${r.id}|${r.day}|${r.period_start}|${r.period_end}|${r.subject_id}|${r.teacher_id}|${r.room_id}|${r.group_id}`;
+      let h = 2166136261;
+      for (let j = 0; j < str.length; j++) {
+        h ^= str.charCodeAt(j);
+        h = Math.imul(h, 16777619);
+      }
+      h = h >>> 0;
+      xorSum = (xorSum ^ h) >>> 0;
+      addSum = (addSum + h) >>> 0;
+    }
+    return `${rows.length}:${xorSum.toString(16)}:${addSum.toString(16)}`;
+  }
+
+  async function syncIfChanged() {
+    try {
+      const { data, error } = await db
+        .from(TABLES.SCHEDULES)
+        .select('id,day,period_start,period_end,subject_id,teacher_id,room_id,group_id');
+      if (error || !Array.isArray(data)) return false;
+      const sig = computeSchedulesSig(data);
+      if (!_lastSchedSig) {
+        _lastSchedSig = sig;
+        return false;
+      }
+      if (sig === _lastSchedSig) return false;
+      _lastSchedSig = sig;
+      await loadAllData();
+      const prevTarget = _targetId;
+      populateTargetDropdown();
+      const targetSel = document.getElementById('sched-target-id');
+      if (targetSel && prevTarget && Array.from(targetSel.options).some(o => o.value === prevTarget)) {
+        _targetId = prevTarget;
+        targetSel.value = prevTarget;
+      }
+      render();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function loadAllData() {
     try {
       const [gRes, tRes, rRes, sRes, lRes, regRes, scRes] = await Promise.all([
@@ -270,6 +320,7 @@ const SCHED = (() => {
       _teachingLoads = lRes.data || [];
       _registrations = regRes.data || [];
       _schedules = scRes.data || [];
+      _lastSchedSig = computeSchedulesSig(_schedules);
 
       // Load students from database with localStorage fallback
       try {
@@ -8929,6 +8980,7 @@ const SCHED = (() => {
     calculateConflicts: () => calculateConflicts(),
     getLastAuditData: () => _lastAuditData,
     loadAllData: () => loadAllData(),
+    syncIfChanged: () => syncIfChanged(),
     refreshUI: () => {
       const prevTarget = _targetId;
       populateTargetDropdown();
