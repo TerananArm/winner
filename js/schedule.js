@@ -38,6 +38,58 @@ const SCHED = (() => {
     try { localStorage.setItem(POLICY_STORAGE_KEY, JSON.stringify(_customPolicies)); } catch (e) {}
   }
 
+  async function loadCustomPoliciesFromDb() {
+    if (typeof db === 'undefined' || !TABLES?.AI_POLICIES) return;
+    try {
+      const { data, error } = await db
+        .from(TABLES.AI_POLICIES)
+        .select('*')
+        .order('created_at', { ascending: true });
+      if (error) return;
+      if (Array.isArray(data)) {
+        _customPolicies = data.map(row => ({
+          id: row.policy_id,
+          rawText: row.raw_text || '',
+          type: row.rule_type,
+          day: row.day || 'ทั้งหมด',
+          periods: Array.isArray(row.periods) ? row.periods : (typeof row.periods === 'string' ? JSON.parse(row.periods || '[]') : []),
+          subjectScope: row.subject_scope || 'all',
+          maxConsecutive: row.max_consecutive || 4,
+          summary: row.summary || row.raw_text || '',
+          enabled: row.enabled !== false,
+          compiledBy: row.compiled_by || 'AI'
+        }));
+        saveCustomPolicies();
+      }
+    } catch (e) {}
+  }
+
+  async function upsertCustomPolicyToDb(pol) {
+    if (typeof db === 'undefined' || !TABLES?.AI_POLICIES || !pol) return;
+    try {
+      const { error } = await db.from(TABLES.AI_POLICIES).upsert([{
+        policy_id: pol.id,
+        raw_text: pol.rawText || '',
+        rule_type: pol.type,
+        day: pol.day || 'ทั้งหมด',
+        periods: Array.isArray(pol.periods) ? pol.periods : [],
+        subject_scope: pol.subjectScope || 'all',
+        max_consecutive: pol.maxConsecutive || null,
+        summary: pol.summary || pol.rawText || '',
+        enabled: pol.enabled !== false,
+        compiled_by: pol.compiledBy || 'AI'
+      }], { onConflict: 'policy_id' });
+      if (error) console.warn('Supabase ai_policies upsert fallback to localStorage:', error.message);
+    } catch (e) {}
+  }
+
+  async function deleteCustomPolicyFromDb(id) {
+    if (typeof db === 'undefined' || !TABLES?.AI_POLICIES || !id) return;
+    try {
+      await db.from(TABLES.AI_POLICIES).delete().eq('policy_id', id);
+    } catch (e) {}
+  }
+
   function getActiveCustomPolicies(extraPolicies = []) {
     return [..._customPolicies.filter(p => p && p.enabled !== false), ...(extraPolicies || [])];
   }
@@ -8414,6 +8466,7 @@ const SCHED = (() => {
     const modal = document.getElementById('policyCompilerModal');
     if (!modal) return;
     modal.classList.remove('hidden');
+    await loadCustomPoliciesFromDb();
     if (_groups.length === 0 || _registrations.length === 0) await loadAllData();
     renderCustomPoliciesList();
   }
@@ -8492,41 +8545,47 @@ const SCHED = (() => {
     }
   }
 
-  function saveCompiledPolicyOnly() {
+  async function saveCompiledPolicyOnly() {
     if (!_lastCompiledPolicy) {
       showToast('info', 'บันทึกกฎนี้ไว้เรียบร้อยแล้ว', 'กฎอยู่ในรายการด้านล่างแล้วครับ');
       return;
     }
-    _customPolicies.push(_lastCompiledPolicy);
+    const pol = _lastCompiledPolicy;
+    _customPolicies.push(pol);
     saveCustomPolicies();
     _lastCompiledPolicy = null;
     renderCustomPoliciesList();
+    await upsertCustomPolicyToDb(pol);
     showToast('success', 'บันทึกกฎใหม่แล้ว', 'กฎนี้จะถูกบังคับใช้ทุกครั้งที่กดจัดตารางอัตโนมัติ (AI)');
   }
 
-  function applyCompiledPolicyAndReschedule() {
+  async function applyCompiledPolicyAndReschedule() {
     if (_lastCompiledPolicy) {
-      _customPolicies.push(_lastCompiledPolicy);
+      const pol = _lastCompiledPolicy;
+      _customPolicies.push(pol);
       saveCustomPolicies();
       _lastCompiledPolicy = null;
       renderCustomPoliciesList();
+      await upsertCustomPolicyToDb(pol);
     }
     closePolicyCompilerModal();
     startAiScheduleWithProgress();
   }
 
-  function toggleCustomPolicy(id) {
+  async function toggleCustomPolicy(id) {
     const target = _customPolicies.find(p => p.id === id);
     if (!target) return;
     target.enabled = target.enabled === false;
     saveCustomPolicies();
     renderCustomPoliciesList();
+    await upsertCustomPolicyToDb(target);
   }
 
-  function deleteCustomPolicy(id) {
+  async function deleteCustomPolicy(id) {
     _customPolicies = _customPolicies.filter(p => p.id !== id);
     saveCustomPolicies();
     renderCustomPoliciesList();
+    await deleteCustomPolicyFromDb(id);
   }
 
   // ── Presentation Mode: 5-10 Min Pitch Deck & Q&A (Rubric 3.5.5) ──

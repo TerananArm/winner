@@ -16,6 +16,7 @@ const TABLES = {
   TEACHING_LOADS: 'teaching_loads',
   REGISTRATIONS:  'registrations',
   STUDENTS:       'students',
+  AI_POLICIES:    'ai_policies',
 };
 
 // Export to window object for global availability
