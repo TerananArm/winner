@@ -20,96 +20,95 @@ function translateErrorMessage(msg) {
   // Duplicate key violates unique constraint
   if (text.includes('duplicate key value violates unique constraint') || text.includes('23505')) {
     if (text.includes('teachers_teacher_id') || text.includes('teachers_pkey')) {
-      return 'รหัสอาจารย์นี้มีอยู่ในระบบแล้ว ไม่สามารถสร้างซ้ำได้';
+      return 'รหัสอาจารย์นี้ถูกใช้งานแล้ว ลองเปลี่ยนเป็นรหัสอื่นดูนะครับ';
     }
     if (text.includes('rooms_room_id') || text.includes('rooms_pkey')) {
-      return 'รหัสห้องเรียนนี้มีอยู่ในระบบแล้ว';
+      return 'รหัสห้องเรียนนี้มีอยู่ในระบบแล้ว ลองใช้รหัสอื่นหรือแก้ไขจากรายการเดิมแทนนะครับ';
     }
     if (text.includes('subjects_subject_id') || text.includes('subjects_pkey')) {
-      return 'รหัสวิชานี้มีอยู่ในระบบแล้ว';
+      return 'รหัสวิชานี้มีอยู่ในระบบแล้วครับ ลองตรวจสอบในรายการรายวิชาอีกครั้ง';
     }
     if (text.includes('student_groups_group_id') || text.includes('student_groups_pkey')) {
-      return 'รหัสกลุ่มเรียนนี้มีอยู่ในระบบแล้ว';
+      return 'รหัสกลุ่มเรียนนี้มีอยู่ในระบบแล้วครับ';
     }
     if (text.includes('students_student_code') || text.includes('students_pkey')) {
-      return 'รหัสนักเรียน/นักศึกษานี้มีอยู่ในระบบแล้ว';
+      return 'รหัสนักเรียนคนนี้มีอยู่ในระบบแล้วครับ';
     }
     if (text.includes('teaching_loads')) {
-      return 'มีข้อมูลภาระงานสอนของอาจารย์และวิชานี้ในภาคเรียนเดียวกันอยู่แล้ว';
+      return 'อาจารย์ท่านนี้ถูกมอบหมายให้สอนวิชานี้ในภาคเรียนเดียวกันไปแล้วครับ';
     }
     if (text.includes('registrations')) {
-      return 'วิชานี้ถูกลงทะเบียนให้กลุ่มเรียนนี้ในภาคเรียนเดียวกันไปแล้ว';
+      return 'กลุ่มเรียนนี้ลงทะเบียนวิชานี้ในภาคเรียนเดียวกันไปแล้วครับ';
     }
-    return 'ข้อมูลนี้มีอยู่ในระบบแล้ว (พบข้อมูลซ้ำ)';
+    return 'ข้อมูลนี้มีอยู่ในระบบแล้ว จึงไม่สามารถบันทึกซ้ำได้ครับ';
   }
 
   // Foreign key violates foreign key constraint
   if (text.includes('violates foreign key constraint') || text.includes('23503')) {
-    // Extract key detail e.g. Key (subject_id)=(HOMEROOM) is not present in table "subjects".
     const detailMatch = text.match(/Key \(([^)]+)\)=\(([^)]+)\)/i);
-    const detailStr = detailMatch ? ` (รหัส: "${detailMatch[2]}")` : '';
+    const detailStr = detailMatch ? ` "${detailMatch[2]}"` : '';
 
     if (text.includes('is still referenced from table') || text.includes('update or delete on table')) {
-      return `ไม่สามารถลบข้อมูลนี้ได้เนื่องจากถูกใช้งานอยู่ในตารางอื่น ${detailStr} กรุณาลบข้อมูลที่เชื่อมโยงก่อน`;
+      return `ยังลบข้อมูล${detailStr} ไม่ได้ เพราะกำลังถูกใช้งานอยู่ในตารางสอนหรือข้อมูลอื่นอยู่ครับ ต้องไปเอาออกก่อนถึงจะลบได้`;
     }
 
-    if (text.includes('teacher_id')) return `ไม่พบรหัสอาจารย์${detailStr} ในระบบ (กรุณาเพิ่มข้อมูลอาจารย์ก่อน)`;
-    if (text.includes('subject_id')) return `ไม่พบรหัสวิชา${detailStr} ในระบบ (กรุณาเพิ่มข้อมูลรายวิชาก่อน)`;
-    if (text.includes('group_id'))   return `ไม่พบรหัสกลุ่มเรียน${detailStr} ในระบบ (กรุณาเพิ่มข้อมูลกลุ่มเรียนก่อน)`;
-    if (text.includes('room_id'))    return `ไม่พบรหัสห้องเรียน${detailStr} ในระบบ (กรุณาเพิ่มข้อมูลห้องเรียนก่อน)`;
-    return `ไม่พบข้อมูลที่เชื่อมโยง${detailStr} ในระบบ หรือข้อมูลหลักถูกใช้งานอยู่จึงไม่สามารถลบได้`;
+    if (text.includes('teacher_id')) return `ยังไม่มีข้อมูลอาจารย์รหัส${detailStr} ในระบบครับ ต้องเพิ่มข้อมูลอาจารย์ก่อน`;
+    if (text.includes('subject_id')) return `ยังไม่มีข้อมูลรายวิชารหัส${detailStr} ในระบบครับ ต้องเพิ่มรายวิชานี้ก่อน`;
+    if (text.includes('group_id'))   return `ยังไม่มีข้อมูลกลุ่มเรียนรหัส${detailStr} ในระบบครับ ต้องเพิ่มกลุ่มเรียนนี้ก่อน`;
+    if (text.includes('room_id'))    return `ยังไม่มีข้อมูลห้องเรียนรหัส${detailStr} ในระบบครับ ต้องเพิ่มห้องเรียนนี้ก่อน`;
+    return `ข้อมูล${detailStr} ยังเชื่อมโยงไม่ครบ หรือกำลังถูกใช้งานอยู่ในส่วนอื่นของระบบครับ`;
   }
 
   // Not null constraint
   if (text.includes('violates not-null constraint') || text.includes('23502')) {
-    return 'กรุณากรอกข้อมูลในช่องที่จำเป็นให้ครบถ้วน';
+    return 'ยังมีข้อมูลสำคัญบางช่องที่เว้นว่างไว้ ลองตรวจดูช่องที่มีเครื่องหมาย * แล้วกรอกให้ครบนะครับ';
   }
 
   // Network / Connection / Timeout
   if (/failed to fetch|networkerror|load failed|err_network|err_internet|timed?\s*out|aborterror|connection/i.test(text)) {
-    return 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์หรือฐานข้อมูลได้ (หรือการเชื่อมต่อหมดเวลา) กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
+    return 'ตอนนี้เชื่อมต่อฐานข้อมูลไม่ได้ หรือเน็ตสะดุดครับ ลองเช็กอินเทอร์เน็ตแล้วกดลองใหม่อีกครั้งนะครับ';
   }
 
   // Rate Limit / Quota
   if (/429|too many requests|rate\s*limit|quota|exceeded/i.test(text)) {
-    return 'เรียกใช้งานเกินโควตาหรือถี่เกินไปชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
+    return 'ตอนนี้มีการใช้งานถี่เกินไปหรือโควตาเต็มชั่วคราวครับ รอสักครู่แล้วค่อยลองใหม่นะครับ';
   }
 
   // Server Errors
   if (/\b(500|502|503|504)\b|internal server error|bad gateway|service unavailable/i.test(text)) {
-    return 'เซิร์ฟเวอร์ปลายทางขัดข้องชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
+    return 'ระบบปลายทางกำลังมีปัญหาชั่วคราวครับ รอสักครู่แล้วลองกดใหม่อีกครั้งนะครับ';
   }
 
   // Invalid data syntax / Check constraint / Schema mismatch
   if (text.includes('22P02') || /invalid input syntax/i.test(text)) {
-    return 'รูปแบบข้อมูลไม่ถูกต้อง (เช่น กรอกตัวอักษรในช่องตัวเลข หรือรูปแบบวันที่ไม่ถูกต้อง)';
+    return 'ข้อมูลบางช่องพิมพ์ไม่ตรงรูปแบบครับ เช่น ช่องตัวเลขอาจมีตัวอักษรปนอยู่ ลองเช็กดูอีกทีนะครับ';
   }
   if (text.includes('23514') || /violates check constraint/i.test(text)) {
-    return 'ค่าที่กรอกไม่อยู่ในช่วงเงื่อนไขที่ระบบอนุญาต กรุณาตรวจสอบข้อมูลอีกครั้ง';
+    return 'ค่าที่กรอกเกินขอบเขตที่ระบบรับได้ครับ ลองตรวจตัวเลขหรือช่วงเวลาที่ใส่อีกครั้งนะครับ';
   }
   if (/PGRST|could not find the|does not exist|schema cache/i.test(text)) {
-    return 'ไม่พบตารางหรือคอลัมน์ที่ต้องการในฐานข้อมูล กรุณาตรวจสอบโครงสร้างฐานข้อมูล Supabase';
+    return 'โครงสร้างฐานข้อมูลไม่ตรงกับหน้าเว็บครับ อาจยังไม่ได้สร้างตารางหรือคอลัมน์บางตัวไว้';
   }
 
   // JWT / Auth / RLS Permission
   if (/jwt|token|permission denied|row-level security|rls|unauthorized|forbidden|\b401\b|\b403\b/i.test(text)) {
-    return 'ไม่มีสิทธิ์เข้าถึงข้อมูล หรือเซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง';
+    return 'บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลส่วนนี้ หรือหมดเวลาการใช้งานแล้ว ลองออกจากระบบแล้วเข้าใหม่ดูนะครับ';
   }
 
   // File / Excel / JSON Parsing
   if (/corrupted zip|end of central directory|unsupported file|xlsx|sheet/i.test(text)) {
-    return 'ไฟล์นำเข้าไม่สมบูรณ์หรือรูปแบบไฟล์ไม่ถูกต้อง กรุณาใช้ไฟล์แม่แบบ .xlsx หรือ .csv ของระบบ';
+    return 'ไฟล์ที่เลือกเปิดไม่ได้หรือรูปแบบไม่ตรงกับแม่แบบครับ แนะนำให้ดาวน์โหลดไฟล์แม่แบบของระบบไปกรอกใหม่';
   }
   if (/unexpected token|json/i.test(text)) {
-    return 'ข้อมูลที่ได้รับจากระบบมีรูปแบบไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+    return 'ระบบได้รับข้อมูลกลับมาไม่สมบูรณ์ครับ ลองรีเฟรชหน้าแล้วทำใหม่อีกครั้งนะครับ';
   }
   if (/cannot read propert|is not a function|is not defined|undefined|null/i.test(text)) {
-    return 'พบข้อมูลไม่ครบถ้วนระหว่างประมวลผล กรุณารีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้ง';
+    return 'ข้อมูลบางส่วนยังโหลดไม่ครบครับ ลองรีเฟรชหน้าเว็บสักรอบแล้วทำใหม่อีกครั้งนะครับ';
   }
 
-  // Fallback: หากข้อความยังเป็นภาษาอังกฤษล้วน ให้แปลงคำอธิบายเป็นภาษาไทยเสมอ
+  // Fallback: แปลงเป็นคำอธิบายภาษาคน ไม่แสดงศัพท์เทคนิคหรือคำสั่งดิบ
   if (!/[\u0E00-\u0E7F]/.test(text)) {
-    return `เกิดข้อผิดพลาดในการดำเนินการ (${text}) กรุณาตรวจสอบข้อมูลหรือลองใหม่อีกครั้ง`;
+    return 'ระบบทำงานไม่สำเร็จในขั้นตอนนี้ครับ ลองตรวจสอบข้อมูลที่กรอกหรือเช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
   }
 
   return text;
@@ -130,9 +129,9 @@ function showToast(type = 'info', title = '', message = '') {
     warning: 'fas fa-triangle-exclamation'
   };
 
-  const finalTitle = title || (type === 'error' ? 'ดำเนินการไม่สำเร็จ' : (type === 'warning' ? 'แจ้งเตือน' : ''));
+  const finalTitle = title || (type === 'error' ? 'ทำรายการไม่สำเร็จ' : (type === 'warning' ? 'แจ้งเตือน' : ''));
   const finalMsg = (type === 'error' || type === 'warning')
-    ? translateErrorMessage(message || (type === 'error' ? 'กรุณาตรวจสอบข้อมูลหรือการเชื่อมต่อ แล้วลองใหม่อีกครั้ง' : ''))
+    ? translateErrorMessage(message || (type === 'error' ? 'ระบบไม่สามารถทำรายการนี้ได้ในขณะนี้ ลองตรวจสอบข้อมูลแล้วลองใหม่อีกครั้งนะครับ' : ''))
     : message;
   const toast = document.createElement('div');
   const toneClass = (type === 'warning' || type === 'error') ? 'toast-error' : (type === 'success' ? 'toast-success' : 'toast-info');
