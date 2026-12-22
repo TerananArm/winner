@@ -154,8 +154,14 @@
 .sched-right-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  width: 100%;
+}
+
+.sched-action-divider {
+  display: none;
 }
 
 .sched-action-group {
@@ -516,6 +522,111 @@
   padding: 10px 18px;
   margin-bottom: 18px;
   flex-wrap: wrap;
+}
+
+.conflict-summary-card.audit-hub-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.audit-hub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.audit-hub-detail-btn {
+  flex-shrink: 0;
+  font-weight: 600;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.08) !important;
+}
+.audit-hub-detail-btn:hover {
+  background: rgba(56, 189, 248, 0.18) !important;
+}
+
+.audit-hub-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.audit-tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.audit-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: none;
+}
+
+.audit-group-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.audit-group-btns .btn {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+[data-theme="light"] .audit-hub-top {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .audit-hub-detail-btn {
+  border-color: #93c5fd !important;
+  color: #1366cb !important;
+  background: #eff6ff !important;
+}
+[data-theme="light"] .audit-hub-detail-btn:hover {
+  background: #dbeafe !important;
+}
+
+[data-theme="light"] .audit-tool-group {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .audit-group-label {
+  color: #475569;
+}
+
+@media (max-width: 1100px) {
+  .audit-hub-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .audit-hub-groups {
+    grid-template-columns: 1fr;
+  }
+  .sched-right-actions {
+    justify-content: flex-start;
+  }
 }
 
 .conflict-status-badge {

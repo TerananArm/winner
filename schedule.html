@@ -263,66 +263,88 @@
           </div>
         </div>
 
-        <!-- ── Conflict Validation Evidence Badge (เกณฑ์ 3.5.1 ก & 3.5.3 B & 3.5.4) ── -->
-        <div class="conflict-summary-card" id="conflictSummaryCard">
-          <div class="conflict-status-badge" id="conflictStatusBadge">
-            <i class="fas fa-spinner fa-spin"></i> กำลังตรวจสอบข้อมูลจากฐานข้อมูลจริง...
-          </div>
-          <div class="conflict-metrics-row">
-            <span class="metric-item"><i class="fas fa-chalkboard-user"></i> ครูซ้ำซ้อน: <strong
-                id="cnt-teacher-conflict">0 จุด</strong></span>
-            <span class="metric-item"><i class="fas fa-door-closed"></i> ห้องเรียนชน: <strong id="cnt-room-conflict">0
-                จุด</strong></span>
-            <span class="metric-item"><i class="fas fa-users"></i> กลุ่มเรียนชน: <strong id="cnt-group-conflict">0
-                จุด</strong></span>
-            <span class="metric-item"><i class="fas fa-business-time"></i> เกินชั่วโมงครู: <strong
-                id="cnt-overload-conflict">0 คน</strong></span>
-            <span class="metric-item"><i class="fas fa-battery-quarter"></i> ภาระสอนน้อย: <strong
-                id="cnt-underload-conflict">0 คน</strong></span>
-            <span class="metric-item"><i class="fas fa-fingerprint"></i> Audit Hash: <strong id="sched-audit-hash"
-                style="font-family:monospace; color:#38bdf8;">รอการตรวจสอบ</strong></span>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openPolicyCompilerModal()"
-              title="พิมพ์กฎการจัดตารางเป็นภาษาไทย แล้วให้ AI แปลงเป็น Rule จริงทันที (AI Policy Compiler)">
-              <i class="fas fa-gavel" style="color:#38bdf8;"></i> ตั้งกฎภาษาคน (AI Policy)
-            </button>
-            <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openRippleSwapModal()"
-              title="AI ต่อรองสลับคาบแบบลูกโซ่ 1–3 ทอด เมื่อไม่มีช่องว่างตรงๆ (Domino Ripple-Swap)">
-              <i class="fas fa-diagram-next" style="color:#38bdf8;"></i> สลับลูกโซ่ (Ripple-Swap)
-            </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openBottleneckModal()"
-              title="วิเคราะห์คอขวดและจำลองพิสูจน์ว่าต้องเพิ่มครู/ห้องไหนถึงจัดได้ครบ 100%">
-              <i class="fas fa-magnifying-glass-plus" style="color:#f43f5e;"></i> วิเคราะห์คอขวด (What-to-Hire)
-            </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openHeatmapModal()"
-              title="ดู Heatmap ความหนาแน่นการใช้ห้องและภาระงานครูรายวัน">
-              <i class="fas fa-fire" style="color:#f97316;"></i> Heatmap ห้อง/ครู
-            </button>
-            <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openSubstituteModal()"
-              title="แจ้งลาและค้นหาครูสอนแทนที่ว่างและตรงสาขาอัตโนมัติ">
-              <i class="fas fa-user-nurse" style="color:#22d3ee;"></i> แจ้งลา / หาครูสอนแทน
-            </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openPriorityModal()"
-              title="ดูปัจจัยและลำดับความสำคัญ 5 ระดับในการจัดตาราง (เกณฑ์ 3.5.3 A)">
-              <i class="fas fa-layer-group" style="color:#fbbf24;"></i> ปัจจัย & ลำดับความสำคัญ
-            </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openAiArchitectureModal()"
-              title="ดูสถาปัตยกรรม Agentic AI (Plan-Act-Check-Explain) (เกณฑ์ 3.5.4)">
-              <i class="fas fa-diagram-project" style="color:#38bdf8;"></i> สถาปัตยกรรม AI
-            </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openBenchmarkModal()"
-              title="รันเปรียบเทียบ Random vs Greedy First-Fit vs Hybrid AI บนข้อมูลจริงจาก Supabase">
-              <i class="fas fa-chart-column" style="color:#34d399;"></i> Benchmark ข้อมูลจริง
-            </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openAuditModal()"
+        <!-- ── Conflict Validation Evidence & AI Tools Hub (เกณฑ์ 3.5.1 ก & 3.5.3 B & 3.5.4) ── -->
+        <div class="conflict-summary-card audit-hub-card" id="conflictSummaryCard">
+          <!-- Tier 1: Status + Metrics + Quick Audit Button -->
+          <div class="audit-hub-top">
+            <div class="conflict-status-badge" id="conflictStatusBadge" onclick="SCHED.openAuditModal()" style="cursor:pointer;">
+              <i class="fas fa-spinner fa-spin"></i> กำลังตรวจสอบข้อมูลจากฐานข้อมูลจริง...
+            </div>
+            <div class="conflict-metrics-row">
+              <span class="metric-item"><i class="fas fa-chalkboard-user"></i> ครูซ้ำซ้อน: <strong
+                  id="cnt-teacher-conflict">0 จุด</strong></span>
+              <span class="metric-item"><i class="fas fa-door-closed"></i> ห้องเรียนชน: <strong id="cnt-room-conflict">0
+                  จุด</strong></span>
+              <span class="metric-item"><i class="fas fa-users"></i> กลุ่มเรียนชน: <strong id="cnt-group-conflict">0
+                  จุด</strong></span>
+              <span class="metric-item"><i class="fas fa-business-time"></i> เกินชั่วโมงครู: <strong
+                  id="cnt-overload-conflict">0 คน</strong></span>
+              <span class="metric-item"><i class="fas fa-battery-quarter"></i> ภาระสอนน้อย: <strong
+                  id="cnt-underload-conflict">0 คน</strong></span>
+              <span class="metric-item"><i class="fas fa-fingerprint"></i> Audit Hash: <strong id="sched-audit-hash"
+                  style="font-family:monospace; color:#38bdf8;">รอการตรวจสอบ</strong></span>
+            </div>
+            <button class="btn btn-ghost btn-xs audit-hub-detail-btn" onclick="SCHED.openAuditModal()"
               title="ตรวจสอบหลักฐานข้อขัดแย้งโดยละเอียด">
               <i class="fas fa-magnifying-glass-chart"></i> รายละเอียดการตรวจสอบ
             </button>
-            <button class="btn btn-ghost btn-xs" onclick="SCHED.openLlmModal()"
-              title="รายงานสรุปผู้บริหารเชิงลึกโดย AI">
-              <i class="fas fa-wand-magic-sparkles" style="color:#c084fc;"></i> LLM วิเคราะห์เชิงลึก
-            </button>
+          </div>
+
+          <!-- Tier 2: Categorized AI Tools (Easy to Scan & Click — All Functions Preserved) -->
+          <div class="audit-hub-groups">
+            <div class="audit-tool-group">
+              <span class="audit-group-label"><i class="fas fa-wrench"></i> แก้ปัญหา & ปรับตาราง</span>
+              <div class="audit-group-btns">
+                <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openRippleSwapModal()"
+                  title="AI ต่อรองสลับคาบแบบลูกโซ่ 1–3 ทอด เมื่อไม่มีช่องว่างตรงๆ (Domino Ripple-Swap)">
+                  <i class="fas fa-diagram-next" style="color:#38bdf8;"></i> สลับลูกโซ่ (Ripple-Swap)
+                </button>
+                <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openSubstituteModal()"
+                  title="แจ้งลาและค้นหาครูสอนแทนที่ว่างและตรงสาขาอัตโนมัติ">
+                  <i class="fas fa-user-nurse" style="color:#06b6d4;"></i> แจ้งลา / หาครูสอนแทน
+                </button>
+                <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openPolicyCompilerModal()"
+                  title="พิมพ์กฎการจัดตารางเป็นภาษาไทย แล้วให้ AI แปลงเป็น Rule จริงทันที (AI Policy Compiler)">
+                  <i class="fas fa-gavel" style="color:#2563eb;"></i> ตั้งกฎภาษาคน (AI Policy)
+                </button>
+              </div>
+            </div>
+
+            <div class="audit-tool-group">
+              <span class="audit-group-label"><i class="fas fa-chart-pie"></i> วิเคราะห์เชิงลึก</span>
+              <div class="audit-group-btns">
+                <button class="btn btn-ghost btn-xs" onclick="SCHED.openHeatmapModal()"
+                  title="ดู Heatmap ความหนาแน่นการใช้ห้องและภาระงานครูรายวัน">
+                  <i class="fas fa-fire" style="color:#f97316;"></i> Heatmap ห้อง/ครู
+                </button>
+                <button class="btn btn-ghost btn-xs" onclick="SCHED.openBottleneckModal()"
+                  title="วิเคราะห์คอขวดและจำลองพิสูจน์ว่าต้องเพิ่มครู/ห้องไหนถึงจัดได้ครบ 100%">
+                  <i class="fas fa-magnifying-glass-plus" style="color:#f43f5e;"></i> วิเคราะห์คอขวด (What-to-Hire)
+                </button>
+                <button class="btn btn-ghost btn-xs" onclick="SCHED.openLlmModal()"
+                  title="รายงานสรุปผู้บริหารเชิงลึกโดย AI">
+                  <i class="fas fa-wand-magic-sparkles" style="color:#a855f7;"></i> LLM วิเคราะห์เชิงลึก
+                </button>
+              </div>
+            </div>
+
+            <div class="audit-tool-group">
+              <span class="audit-group-label"><i class="fas fa-shield-halved"></i> หลักฐาน & มาตรฐาน AI</span>
+              <div class="audit-group-btns">
+                <button class="btn btn-ghost btn-xs" onclick="SCHED.openBenchmarkModal()"
+                  title="รันเปรียบเทียบ Random vs Greedy First-Fit vs Hybrid AI บนข้อมูลจริงจาก Supabase">
+                  <i class="fas fa-chart-column" style="color:#10b981;"></i> Benchmark ข้อมูลจริง
+                </button>
+                <button class="btn btn-ghost btn-xs" onclick="SCHED.openPriorityModal()"
+                  title="ดูปัจจัยและลำดับความสำคัญ 5 ระดับในการจัดตาราง (เกณฑ์ 3.5.3 A)">
+                  <i class="fas fa-layer-group" style="color:#d97706;"></i> ปัจจัย & ลำดับความสำคัญ
+                </button>
+                <button class="btn btn-ghost btn-xs" onclick="SCHED.openAiArchitectureModal()"
+                  title="ดูสถาปัตยกรรม Agentic AI (Plan-Act-Check-Explain) (เกณฑ์ 3.5.4)">
+                  <i class="fas fa-diagram-project" style="color:#0284c7;"></i> สถาปัตยกรรม AI
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
