@@ -18,7 +18,7 @@
   font-size: 13px; font-weight: 700;
   text-decoration: none; color: #fff;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), filter 0.35s var(--ease);
   position: relative;
   overflow: hidden;
 }
@@ -44,7 +44,8 @@
 .quick-action-btn:hover .qa-svg,
 .quick-action-btn:hover i { transform: scale(1.15) rotate(-5deg); }
 .quick-action-btn:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px) scale(1.02);
+  filter: brightness(1.06);
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
 }
 .qa-teal    { background: var(--card-teal); }

@@ -152,7 +152,9 @@ body::before {
 /* ── Sidebar ─────────────────────────────────────────────── */
 .sidebar {
   width: var(--sidebar-w);
-  background: rgba(10, 14, 26, 0.96);
+  background: rgba(10, 14, 26, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -161,6 +163,7 @@ body::before {
   z-index: 100;
   transition: width var(--t) var(--ease);
   box-shadow: 4px 0 32px rgba(0,0,0,0.28);
+  will-change: width;
 }
 
 .sidebar-logo {
@@ -241,15 +244,18 @@ body::before {
 }
 .nav-svg-icon {
   width: 22px; height: 22px;
-  opacity: 0.72;
-  transition: opacity var(--t) var(--ease), transform var(--t) var(--ease);
+  opacity: 0.65;
+  transition: all var(--t) var(--ease);
+  filter: drop-shadow(0 0 0px transparent);
 }
 .nav-item:hover .nav-svg-icon {
-  opacity: 0.95;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235,0.3));
 }
 .nav-item.active .nav-svg-icon {
   opacity: 1;
-  transform: scale(1.06);
+  filter: drop-shadow(0 0 8px rgba(37, 99, 235,0.4));
+  transform: scale(1.08);
 }
 .nav-item.active .nav-icon { background: var(--primary-subtle); color: var(--primary-light); }
 .nav-item:hover .nav-icon  { background: var(--bg-glass); }
@@ -322,7 +328,9 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon {
 /* ── Header ─────────────────────────────────────────────── */
 .top-header {
   height: var(--header-h);
-  background: rgba(10, 14, 26, 0.96);
+  background: rgba(10, 14, 26, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
   display: flex; align-items: center;
   padding: 0 28px;
@@ -735,7 +743,8 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon {
 .toast {
   display: flex; align-items: center; gap: 12px;
   padding: 14px 18px;
-  background: rgba(15,20,35,0.98);
+  background: rgba(15,20,35,0.95);
+  backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--r);
   box-shadow: var(--shadow-lg);
@@ -767,7 +776,8 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon {
 /* ── Modal ───────────────────────────────────────────────── */
 .modal-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,0.72);
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(6px);
   z-index: 500;
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
@@ -893,7 +903,9 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon {
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 18, 0.78);
+  background: rgba(5, 8, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 95;
   opacity: 0;
   pointer-events: none;
@@ -2359,10 +2371,8 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon { margin: 0; width: 44px
 [data-theme="light"] .page-transition-overlay { background: rgba(244, 247, 251, 0.95); }
 .page-transition-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transform: scale(0.86) translateY(8px); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .page-transition-overlay.is-active .page-transition-loader { transform: scale(1) translateY(0); }
-.page-transition-icon-wrap { width: 96px; height: 96px; border-radius: 24px; background: #0d162b; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48); display: flex; align-items: center; justify-content: center; }
+.page-transition-icon-wrap { width: 120px; height: 120px; border-radius: 28px; background: #0d162b; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48); display: flex; align-items: center; justify-content: center; }
 [data-theme="light"] .page-transition-icon-wrap { background: #ffffff; box-shadow: 0 22px 54px rgba(11, 61, 122, 0.16), 0 4px 12px rgba(11, 61, 122, 0.08); }
-.page-transition-spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(56, 189, 248, 0.22); border-top-color: #38bdf8; animation: spin 0.7s linear infinite; }
-[data-theme="light"] .page-transition-spinner { border-color: rgba(19, 102, 203, 0.18); border-top-color: #1366cb; }
 .page-transition-sub { font-size: 13.5px; font-weight: 600; color: #e2e8f0; }
 [data-theme="light"] .page-transition-sub { color: #0b3d7a; }
 
