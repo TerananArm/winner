@@ -5547,7 +5547,7 @@ const SCHED = (() => {
     };
   }
 
-  function buildCtxHelpers(ctx) {
+  function buildCtxHelpers(ctx, extraPolicies = []) {
     const groupById = new Map(ctx.groups.map(g => [g.group_id, g]));
     const teacherById = new Map(ctx.teachers.map(t => [t.teacher_id, t]));
     const teacherUnavailableMap = new Map();
@@ -5691,7 +5691,7 @@ const SCHED = (() => {
     };
 
     const daytimeSlots = [];
-    const allowEvening = activePolicies.some(p => p.type === 'allow_evening');
+    const allowEvening = getActiveCustomPolicies(extraPolicies).some(p => p.type === 'allow_evening');
     DAYS.forEach(day => {
       [1, 2, 3, 4].forEach(p => daytimeSlots.push({ day, start: p, isMorning: true }));
       (allowEvening ? [5, 6, 7, 8, 9, 10] : [5, 6, 7, 8]).forEach(p => daytimeSlots.push({ day, start: p, isMorning: false }));
@@ -5736,7 +5736,7 @@ const SCHED = (() => {
   function solveScheduleInMemory(ctx, mode, seedVal, extraPolicies = []) {
     const t0 = performance.now();
     const rng = makePrng(seedVal);
-    const h = buildCtxHelpers(ctx);
+    const h = buildCtxHelpers(ctx, extraPolicies);
     const activePolicies = mode === 'hybrid' ? getActiveCustomPolicies(extraPolicies) : [];
 
     const occupiedTeacher = new Set();
@@ -7610,7 +7610,7 @@ const SCHED = (() => {
     try {
       const t0 = performance.now();
       const ctx = cloneBenchmarkContext();
-      const h = buildCtxHelpers(ctx);
+      const h = buildCtxHelpers(ctx, extraPolicies);
       const rows = _schedules.map(s => ({ ...s }));
       const sourceIdx = rows.findIndex(s => s.id === slotId);
       if (sourceIdx < 0) {
