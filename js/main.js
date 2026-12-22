@@ -1635,9 +1635,12 @@ const INTERACTIVE_UI = {
   }
 };
 
-// ── Supabase Realtime Auto-Sync (Zero-Refresh Live Updates) ──
+// ── Supabase Realtime Auto-Sync (Cross-Device Zero-Refresh Live Updates) ──
 const REALTIME_SYNC = {
   _channel: null,
+  _broadcastChannel: null,
+  _localBus: null,
+  _hookedDb: false,
   _timer: null,
   _refreshing: false,
   _pending: false,
@@ -1711,7 +1714,7 @@ const REALTIME_SYNC = {
     badge.type = 'button';
     badge.id = 'realtimeLiveBadge';
     badge.className = 'realtime-live-badge is-connecting';
-    badge.title = 'กำลังเชื่อมต่ออัปเดตเรียลไทม์ (คลิกเพื่อรีเฟรชข้อมูล)';
+    badge.title = 'กำลังเชื่อมต่ออัปเดตเรียลไทม์ข้ามเครื่อง (คลิกเพื่อรีเฟรชข้อมูล)';
     badge.innerHTML = '<span class="rt-dot"></span><span class="rt-label">Sync...</span>';
     badge.addEventListener('click', () => this.triggerReload(true));
     const anchor = header.querySelector('.theme-toggle-btn') || header.querySelector('.auth-header-btn');
@@ -1726,25 +1729,67 @@ const REALTIME_SYNC = {
     el.classList.add(`is-${state}`);
     const label = el.querySelector('.rt-label');
     if (!label) return;
-    if (state === 'live') { label.textContent = 'Live'; el.title = 'อัปเดตข้อมูลแบบเรียลไทม์ทำงานอยู่ (คลิกเพื่อซิงค์ทันที)'; }
+    if (state === 'live') { label.textContent = 'Live'; el.title = 'ซิงค์ข้อมูลเรียลไทม์ข้ามเครื่องทำงานอยู่ (คลิกเพื่อซิงค์ทันที)'; }
     else if (state === 'syncing') { label.textContent = 'อัปเดต...'; el.title = 'กำลังดึงข้อมูลล่าสุด...'; }
     else if (state === 'offline') { label.textContent = 'Offline'; el.title = 'ขาดการเชื่อมต่อเรียลไทม์ (คลิกเพื่อรีเฟรชข้อมูล)'; }
-    else { label.textContent = 'Sync...'; el.title = 'กำลังเชื่อมต่ออัปเดตเรียลไทม์...'; }
+    else { label.textContent = 'Sync...'; el.title = 'กำลังเชื่อมต่ออัปเดตเรียลไทม์ข้ามเครื่อง...'; }
   },
-  scheduleReload() {
+  scheduleReload(table) {
+    const cfg = this._pageConfig();
+    if (table && cfg && !cfg.tables.includes(table)) return;
     if (document.hidden) { this._pending = true; return; }
     clearTimeout(this._timer);
-    this._timer = setTimeout(() => this.triggerReload(false), 600);
+    this._timer = setTimeout(() => this.triggerReload(false), 450);
+  },
+  broadcastChange(table) {
+    const payload = { table: table || '*', at: Date.now() };
+    // Instant cross-tab sync within the same browser
+    if (this._localBus) {
+      try { this._localBus.postMessage(payload); } catch (_) {}
+    }
+    // Instant cross-device sync via Supabase Realtime Broadcast (works without DB publication SQL)
+    if (this._broadcastChannel) {
+      try {
+        this._broadcastChannel.send({ type: 'broadcast', event: 'data_changed', payload });
+      } catch (_) {}
+    }
+  },
+  hookSupabaseMutations() {
+    if (this._hookedDb || !window.db || typeof window.db.from !== 'function') return;
+    this._hookedDb = true;
+    const origFrom = window.db.from.bind(window.db);
+    const MUTATION_METHODS = ['insert', 'update', 'upsert', 'delete'];
+    const wrapBuilder = (builder, table) => {
+      if (!builder || typeof builder.then !== 'function') return builder;
+      const origThen = builder.then.bind(builder);
+      builder.then = (onFulfilled, onRejected) => {
+        return origThen((res) => {
+          if (!res || !res.error) REALTIME_SYNC.broadcastChange(table);
+          return typeof onFulfilled === 'function' ? onFulfilled(res) : res;
+        }, onRejected);
+      };
+      return builder;
+    };
+    window.db.from = (table) => {
+      const q = origFrom(table);
+      MUTATION_METHODS.forEach((m) => {
+        if (q && typeof q[m] === 'function') {
+          const origFn = q[m].bind(q);
+          q[m] = (...args) => wrapBuilder(origFn(...args), table);
+        }
+      });
+      return q;
+    };
   },
   async triggerReload(force = false) {
     const cfg = this._pageConfig();
     if (!cfg || !cfg.reload) return;
     if (!force && this.isUserBusy()) { this._pending = true; return; }
     if (this._refreshing) { this._pending = true; return; }
-    if (!force && Date.now() - this._lastSyncAt < 1200) {
+    if (!force && Date.now() - this._lastSyncAt < 1000) {
       this._pending = true;
       clearTimeout(this._timer);
-      this._timer = setTimeout(() => this.triggerReload(false), 1200);
+      this._timer = setTimeout(() => this.triggerReload(false), 1000);
       return;
     }
     this._refreshing = true;
@@ -1765,23 +1810,46 @@ const REALTIME_SYNC = {
     }
   },
   init() {
+    if (!window.db || typeof window.db.channel !== 'function') return;
+    this.hookSupabaseMutations();
     const cfg = this._pageConfig();
-    if (!cfg || !window.db || typeof window.db.channel !== 'function') return;
-    if (this._channel) return;
+    if (!cfg || this._broadcastChannel) return;
     this.mountBadge();
+
+    // 1. Same-browser multi-tab BroadcastChannel
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        this._localBus = new BroadcastChannel('edusched_live_bus');
+        this._localBus.onmessage = (e) => {
+          this.scheduleReload(e?.data?.table);
+        };
+      } catch (_) {}
+    }
+
+    // 2. Cross-device Supabase Realtime Broadcast (works immediately with zero SQL setup)
+    const bc = window.db.channel('edusched_live_broadcast', {
+      config: { broadcast: { self: false } }
+    });
+    bc.on('broadcast', { event: 'data_changed' }, (msg) => {
+      this.scheduleReload(msg?.payload?.table);
+    });
+    bc.subscribe((status) => {
+      if (status === 'SUBSCRIBED') this.setStatus('live');
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') this.setStatus('offline');
+      else this.setStatus('connecting');
+    });
+    this._broadcastChannel = bc;
+
+    // 3. Postgres Changes listener (also updates if someone edits directly in Supabase Dashboard)
     const pageSlug = ((typeof getNormalizedCurrentPage === 'function') ? getNormalizedCurrentPage() : 'page').replace(/[^a-z0-9]/gi, '_');
     const ch = window.db.channel(`edusched_rt_${pageSlug}_${Date.now()}`);
     cfg.tables.forEach(tbl => {
       if (!tbl) return;
       ch.on('postgres_changes', { event: '*', schema: 'public', table: tbl }, () => {
-        this.scheduleReload();
+        this.scheduleReload(tbl);
       });
     });
-    ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') this.setStatus('live');
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') this.setStatus('offline');
-      else this.setStatus('connecting');
-    });
+    ch.subscribe();
     this._channel = ch;
 
     document.addEventListener('visibilitychange', () => {
@@ -1795,9 +1863,11 @@ const REALTIME_SYNC = {
       }
     });
     window.addEventListener('beforeunload', () => {
-      if (this._channel && window.db && window.db.removeChannel) {
-        try { window.db.removeChannel(this._channel); } catch (_) {}
+      if (window.db && window.db.removeChannel) {
+        if (this._channel) { try { window.db.removeChannel(this._channel); } catch (_) {} }
+        if (this._broadcastChannel) { try { window.db.removeChannel(this._broadcastChannel); } catch (_) {} }
       }
+      if (this._localBus) { try { this._localBus.close(); } catch (_) {} }
     });
   }
 };
