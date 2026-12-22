@@ -527,13 +527,21 @@ const AI_COPILOT = (() => {
       textEl.textContent = `${pct}%`;
       subEl.textContent = tip;
       if (barEl) barEl.title = tip;
-    } else if ((stat.requestsToday || 0) > 0) {
-      // API ไม่ส่ง limit header กลับมา -> ไม่เดาเป็น 25% (1/4) คงหลอดที่ 0% และแสดงยอดจริงใน tooltip
-      ringEl.style.strokeDashoffset = `${circumference}`;
-      ringEl.style.stroke = '#94a3b8';
-      pctEl.textContent = '0%';
-      const tip = `ใช้จริงวันนี้ ${(stat.tokensToday || 0).toLocaleString()} tokens (${stat.requestsToday} ครั้ง) · API ไม่ส่งค่าโควตาสูงสุดกลับมา จึงไม่ทราบ % ที่แท้จริง`;
-      textEl.textContent = '0%';
+    } else if ((stat.tokensToday || 0) > 0 || (stat.requestsToday || 0) > 0) {
+      // คำนวณ % จากยอด tokens ที่ใช้จริงวันนี้ เทียบกับงบ tokens/วัน ของแต่ละผู้ให้บริการ (เต็ม 100% = โควตาหมด)
+      const dailyTokBudget = opt.provider === 'gemini' ? 1000000 : 500000;
+      const usedTok = stat.tokensToday || 0;
+      const rawPct = (usedTok / dailyTokBudget) * 100;
+      const pct = Math.min(100, Math.max(0, rawPct));
+      const displayPct = rawPct > 0 && rawPct < 1 ? '<1%' : `${Math.round(pct)}%`;
+      const visualPct = rawPct > 0 && rawPct < 1 ? 1 : pct;
+      const remainingTok = Math.max(0, dailyTokBudget - usedTok);
+
+      ringEl.style.strokeDashoffset = `${circumference * (1 - visualPct / 100)}`;
+      ringEl.style.stroke = pct >= 90 ? '#ef4444' : (pct >= 65 ? '#f59e0b' : '#10b981');
+      pctEl.textContent = displayPct;
+      const tip = `ใช้จริงวันนี้ ${usedTok.toLocaleString()} / ${dailyTokBudget.toLocaleString()} tokens (${rawPct.toFixed(2)}%) · เหลือ ~${remainingTok.toLocaleString()} tokens (${stat.requestsToday || 0} ครั้ง)`;
+      textEl.textContent = displayPct;
       subEl.textContent = tip;
       if (barEl) barEl.title = tip;
     } else {
