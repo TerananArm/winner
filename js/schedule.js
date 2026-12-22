@@ -1251,7 +1251,7 @@ const SCHED = (() => {
           <div style="font-size:15px; font-weight:700; color:${total === 0 ? 'var(--success)' : 'var(--danger)'};">
             <i class="fas ${total === 0 ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i> ${total === 0 ? '100% ผ่านเกณฑ์ (Zero Conflict)' : `พบปัญหา ${total} จุด`}
           </div>
-          ${warnTotal > 0 ? `<div style="font-size:11px; color:#fde047; text-align:right; margin-top:2px;">⚠️ ข้อเสนอแนะภาระงานสอน: ${warnTotal} รายการ</div>` : ''}
+          ${warnTotal > 0 ? `<div style="font-size:11px; color:#fde047; text-align:right; margin-top:2px;"><i class="fas fa-triangle-exclamation"></i> ข้อเสนอแนะภาระงานสอน: ${warnTotal} รายการ</div>` : ''}
         </div>
       </div>
 
@@ -1273,8 +1273,8 @@ const SCHED = (() => {
                     <div style="color:${c.isWarning ? '#fde047' : '#fca5a5'}; font-weight:700; margin-bottom:4px;">
                       <i class="fas ${c.isWarning ? 'fa-triangle-exclamation' : 'fa-circle-xmark'}"></i> ${it.reason}
                     </div>
-                    ${it.cause ? `<div style="color:#cbd5e1; margin-bottom:4px;"><strong style="color:#94a3b8;">🔍 สาเหตุที่ขัดแย้ง:</strong> ${it.cause}</div>` : ''}
-                    ${it.suggestion ? `<div style="color:#a7f3d0; background:rgba(16,185,129,0.08); border-left:3px solid #10b981; padding:6px 10px; border-radius:4px; margin-top:6px;"><strong>💡 วิธีแก้ไขที่แนะนำ:</strong> ${it.suggestion}</div>` : ''}
+                    ${it.cause ? `<div style="color:#cbd5e1; margin-bottom:4px;"><strong style="color:#94a3b8;"><i class="fas fa-magnifying-glass"></i> สาเหตุที่ขัดแย้ง:</strong> ${it.cause}</div>` : ''}
+                    ${it.suggestion ? `<div style="color:#a7f3d0; background:rgba(16,185,129,0.08); border-left:3px solid #10b981; padding:6px 10px; border-radius:4px; margin-top:6px;"><strong><i class="fas fa-lightbulb"></i> วิธีแก้ไขที่แนะนำ:</strong> ${it.suggestion}</div>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -2990,7 +2990,7 @@ const SCHED = (() => {
     const listEl = document.getElementById('dragConflictList');
     if (!modal || !infoEl || !listEl) {
       const conflictMsg = plan.conflicts.map(c => `• ${c.type}: ${c.detail}`).join('\n');
-      const proceed = confirm(`⚠️ ตรวจพบข้อขัดแย้งในการย้ายคาบเรียน:\n\n${conflictMsg}\n\nคุณต้องการยืนยันการย้ายต่อไปหรือไม่?`);
+      const proceed = confirm(`ตรวจพบข้อขัดแย้งในการย้ายคาบเรียน:\n\n${conflictMsg}\n\nคุณต้องการยืนยันการย้ายต่อไปหรือไม่?`);
       if (proceed) {
         executeMoveSlot(plan.slot, plan.targetDay, plan.targetPeriod, plan.newPeriodEnd);
       }
@@ -3012,7 +3012,7 @@ const SCHED = (() => {
         <div><strong>ครูผู้สอน:</strong> ${tch?.teacher_name || s.teacher_id} &nbsp;|&nbsp; <strong>ห้องเรียน:</strong> ${rm?.room_name || s.room_id}</div>
         <div class="modal-meta-highlight-amber" style="margin-top:2px;">
           <i class="fas fa-arrow-right"></i> ย้ายจาก: <strong>${s.day} คาบ ${s.period_start}-${s.period_end}</strong>
-          ➔ ไปเป็น: <strong>${plan.targetDay} คาบ ${plan.targetPeriod}-${plan.newPeriodEnd}</strong>
+          <i class="fas fa-arrow-right"></i> ไปเป็น: <strong>${plan.targetDay} คาบ ${plan.targetPeriod}-${plan.newPeriodEnd}</strong>
         </div>
       </div>
     `;
@@ -4829,7 +4829,7 @@ const SCHED = (() => {
       const tab = document.createElement('button');
       tab.className = `import-tab-btn ${isKnown ? '' : 'import-tab-unknown'}`;
       tab.setAttribute('data-sheet', name);
-      tab.innerHTML = `<i class="fas fa-table"></i> ${name} ${isKnown ? '<span class="tab-check">✓</span>' : ''}`;
+      tab.innerHTML = `<i class="fas fa-table"></i> ${name} ${isKnown ? '<span class="tab-check"><i class="fas fa-check"></i></span>' : ''}`;
       tab.onclick = () => selectImportSheet(name);
       tabs.appendChild(tab);
     });
@@ -5094,7 +5094,7 @@ const SCHED = (() => {
 
     // ── Sheet 7: คำแนะนำการใช้งาน ───────────────────────────
     const instructData = [
-      ['📋 คำแนะนำการใช้งานแม่แบบ EduSched AI Template', '', ''],
+      ['คำแนะนำการใช้งานแม่แบบ EduSched AI Template', '', ''],
       ['', '', ''],
       ['ขั้นตอนการนำเข้าข้อมูล', '', ''],
       ['1.', 'กรอกข้อมูลในแต่ละชีต (ครูผู้สอน, ห้องเรียน, รายวิชา, กลุ่มเรียน, ภาระงานสอน, นักเรียน)', ''],
@@ -7984,9 +7984,9 @@ const SCHED = (() => {
               content: `คุณคือ Auditor AI ผู้เชี่ยวชาญการแก้ปัญหาตารางสอน
 หน้าที่สำคัญ: วิเคราะห์ "เฉพาะจุดที่ชน/มีปัญหา" ตามรายการที่ได้รับเท่านั้น (ห้ามเขียนเรื่องทั่วไปอื่นที่ไม่เกี่ยวข้อง)
 สำหรับแต่ละจุดที่ชน ให้เขียน 3 ข้อย่อยชัดเจนและกระชับ:
-- 💥 **จุดที่ชน:** ระบุชื่อวิชา/ครู/ห้อง/วัน/คาบ
-- ❓ **ชนเพราะอะไร:** ระบุสาเหตุที่แท้จริงแบบตรงไปตรงมา
-- 🛠️ **ควรทำยังไง:** ระบุขั้นตอนการแก้ปัญหาที่เป็นรูปธรรม (เช่น สลับไปห้องไหน, ย้ายไปวัน/คาบใด, หรือปรับ max_hours ในหน้าไหน)
+- **จุดที่ชน:** ระบุชื่อวิชา/ครู/ห้อง/วัน/คาบ
+- **ชนเพราะอะไร:** ระบุสาเหตุที่แท้จริงแบบตรงไปตรงมา
+- **ควรทำยังไง:** ระบุขั้นตอนการแก้ปัญหาที่เป็นรูปธรรม (เช่น สลับไปห้องไหน, ย้ายไปวัน/คาบใด, หรือปรับ max_hours ในหน้าไหน)
 
 ตอบเป็นภาษาไทยอย่างกระชับ ตรงประเด็น ใช้รูปแบบ Markdown bullet points ให้อ่านง่าย`
             },
@@ -8012,13 +8012,13 @@ const SCHED = (() => {
         let fallbackItems = activeConflicts.map(c => `
           <div style="background:rgba(239,68,68,0.06); border:1px solid rgba(239,68,68,0.25); border-radius:8px; padding:12px; margin-bottom:10px;">
             <div style="font-weight:700; color:#f87171; font-size:13px; margin-bottom:6px;">
-              💥 [${c.type}] ${c.location}
+              <i class="fas fa-burst"></i> [${c.type}] ${c.location}
             </div>
             <div style="font-size:12px; color:#cbd5e1; margin-bottom:4px;">
-              <strong>❓ ชนเพราะอะไร:</strong> ${c.cause}
+              <strong><i class="fas fa-circle-question"></i> ชนเพราะอะไร:</strong> ${c.cause}
             </div>
             <div style="font-size:12px; color:#38bdf8;">
-              <strong>🛠️ ควรทำยังไง:</strong> ${c.suggestion}
+              <strong><i class="fas fa-wrench"></i> ควรทำยังไง:</strong> ${c.suggestion}
             </div>
           </div>
         `).join('');
@@ -8032,7 +8032,7 @@ const SCHED = (() => {
     if (totalConflicts === 0) {
       zeroConflictBox = `
         <div style="background:rgba(52,211,153,0.06); border:1px solid rgba(52,211,153,0.25); border-radius:10px; padding:22px; text-align:center;">
-          <div style="font-size:36px; margin-bottom:8px;">🎉</div>
+          <div style="font-size:36px; margin-bottom:8px; color:var(--success);"><i class="fas fa-circle-check"></i></div>
           <h4 style="font-size:16px; font-weight:700; color:#34d399; margin-bottom:6px;">
             ไม่พบจุดขัดแย้งในตารางสอน (Zero Collision 100%)
           </h4>

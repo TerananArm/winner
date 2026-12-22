@@ -23,8 +23,8 @@
 .legend-desc   { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
 .legend-samarn {
-  background: rgba(99,102,241,0.10);
-  border: 1px solid rgba(99,102,241,0.25);
+  background: rgba(37, 99, 235,0.10);
+  border: 1px solid rgba(37, 99, 235,0.25);
   color: var(--primary-light);
 }
 .legend-samarn i { color: var(--primary-light); }
@@ -63,12 +63,12 @@
   border-radius: var(--r-lg);
   display: flex; align-items: center; justify-content: center;
   font-size: 22px; color: #fff; flex-shrink: 0;
-  background: linear-gradient(135deg, #6366f1, #22d3ee);
-  box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+  background: #2563eb;
+  box-shadow: 0 4px 20px rgba(37, 99, 235,0.3);
   transition: var(--t) var(--ease);
 }
-.reg-form-icon.samarn   { background: linear-gradient(135deg, #6366f1, #818cf8); box-shadow: 0 4px 20px var(--primary-glow); }
-.reg-form-icon.practice { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 4px 20px var(--warning-glow); }
+.reg-form-icon.samarn   { background: #2563eb; box-shadow: 0 4px 20px var(--primary-glow); }
+.reg-form-icon.practice { background: #d97706; box-shadow: 0 4px 20px var(--warning-glow); }
 
 .reg-form-title { font-size: 17px; font-weight: 700; color: var(--text-primary); }
 .reg-form-sub   { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
@@ -88,8 +88,8 @@
 .type-banner-text { font-size: 13px; font-weight: 600; line-height: 1.5; }
 
 .subject-type-banner.samarn {
-  background: rgba(99,102,241,0.12);
-  border: 1px solid rgba(99,102,241,0.35);
+  background: rgba(37, 99, 235,0.12);
+  border: 1px solid rgba(37, 99, 235,0.35);
 }
 .subject-type-banner.samarn .type-banner-inner i,
 .subject-type-banner.samarn .type-banner-text { color: var(--primary-light); }
@@ -173,11 +173,11 @@
 .type-summary-card:hover { transform: translateY(-3px); }
 
 .type-summary-card.samarn {
-  background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(129,140,248,0.15));
-  border: 1px solid rgba(99,102,241,0.35);
+  background: rgba(37, 99, 235,0.25);
+  border: 1px solid rgba(37, 99, 235,0.35);
 }
 .type-summary-card.practice {
-  background: linear-gradient(135deg, rgba(245,158,11,0.25), rgba(251,191,36,0.15));
+  background: rgba(245,158,11,0.25);
   border: 1px solid rgba(245,158,11,0.35);
 }
 
@@ -238,9 +238,9 @@
   white-space: nowrap;
 }
 .type-badge.samarn {
-  background: rgba(99,102,241,0.15);
+  background: rgba(37, 99, 235,0.15);
   color: var(--primary-light);
-  border: 1px solid rgba(99,102,241,0.3);
+  border: 1px solid rgba(37, 99, 235,0.3);
 }
 .type-badge.practice {
   background: rgba(245,158,11,0.15);
@@ -308,7 +308,7 @@
 
 [data-theme="light"] .type-badge.samarn {
   background: #eef2ff !important;
-  color: #4338ca !important;
+  color: #0b3d7a !important;
   border: 1px solid #c7d2fe !important;
 }
 

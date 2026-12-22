@@ -7,8 +7,10 @@ const ROOMS = (() => {
   let _deleteId = null;
 
   async function loadAll() {
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('rooms-tbody', 5, 4);
     try {
-      const { data, error } = await db.from(TABLES.ROOMS).select('*').order('room_id');
+      const req = db.from(TABLES.ROOMS).select('*').order('room_id');
+      const { data, error } = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(req, 600) : await req;
       if (error) throw error;
       _rooms = data || [];
       renderTable();
@@ -75,11 +77,7 @@ const ROOMS = (() => {
         <td style="font-weight:600;">${r.room_name}</td>
         <td><span class="badge badge-primary">${r.room_type}</span></td>
         <td><span style="font-weight:700;color:#38bdf8;">${r.capacity || 40}</span> ที่นั่ง</td>
-        <td>
-          <button class="btn btn-danger btn-sm" onclick="ROOMS.openModal(${r.id})" title="ลบห้องเรียน">
-            <i class="fas fa-trash"></i>
-          </button>
-        </td>
+        <td style="text-align:center;"><div class="table-actions-group"><button class="action-btn action-btn-edit" onclick="ROOMS.edit(${r.id})" title="แก้ไขห้องเรียน"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" onclick="ROOMS.openModal(${r.id})" title="ลบห้องเรียน"><i class="fas fa-trash-can"></i></button></div></td>
       </tr>
     `).join('');
   }
@@ -248,9 +246,11 @@ const ROOMS = (() => {
     reader.readAsArrayBuffer(file);
   }
 
+  function edit(id) { const r = _rooms.find(x => x.id === id); if (!r) return; document.getElementById('r-id').value = r.room_id || ''; document.getElementById('r-name').value = r.room_name || ''; document.getElementById('r-type').value = r.room_type || 'ห้องเรียนทั่วไป'; const capEl = document.getElementById('r-capacity'); if (capEl) capEl.value = r.capacity || 40; switchTab('form'); document.getElementById('r-name')?.focus(); showToast('info', 'โหมดแก้ไขข้อมูล', `กำลังแก้ไขข้อมูลห้อง ${r.room_id}`); }
   return {
     loadAll,
     save,
+    edit,
     clearForm,
     switchTab,
     filter,

@@ -26,11 +26,11 @@ const AI_COPILOT = (() => {
   };
 
   const AI_MODEL_OPTIONS = [
-    { id: 'groq:openai/gpt-oss-120b', provider: 'groq', model: 'openai/gpt-oss-120b', label: '⚡ Groq · GPT-OSS 120B' },
-    { id: 'groq:qwen/qwen3.8-27b', provider: 'groq', model: 'qwen/qwen3.8-27b', label: '⚡ Groq · Qwen 3.8 27B' },
-    { id: 'gemini:gemini-flash-latest', provider: 'gemini', model: 'gemini-flash-latest', label: '✨ Gemini Flash (Latest)' },
-    { id: 'gemini:gemini-2.5-pro', provider: 'gemini', model: 'gemini-2.5-pro', label: '✨ Gemini 2.5 Pro' },
-    { id: 'gemini:gemini-flash-lite-latest', provider: 'gemini', model: 'gemini-flash-lite-latest', label: '✨ Gemini Flash-Lite' }
+    { id: 'groq:openai/gpt-oss-120b', provider: 'groq', model: 'openai/gpt-oss-120b', label: 'Groq · GPT-OSS 120B' },
+    { id: 'groq:qwen/qwen3.8-27b', provider: 'groq', model: 'qwen/qwen3.8-27b', label: 'Groq · Qwen 3.8 27B' },
+    { id: 'gemini:gemini-flash-latest', provider: 'gemini', model: 'gemini-flash-latest', label: 'Gemini Flash (Latest)' },
+    { id: 'gemini:gemini-2.5-pro', provider: 'gemini', model: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+    { id: 'gemini:gemini-flash-lite-latest', provider: 'gemini', model: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite' }
   ];
 
   let _selectedModelId = (typeof localStorage !== 'undefined' && localStorage.getItem('edusched_ai_model')) || 'groq:openai/gpt-oss-120b';
@@ -724,13 +724,13 @@ const AI_COPILOT = (() => {
 
         <!-- Quick Action Chips -->
         <div class="copilot-chips-wrap">
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')">⚡ จัดตารางสอนให้หน่อย</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')">🧪 ทดลอง What-If ครูลา</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')">🔥 Heatmap ห้อง/ครู</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('หาครูสอนแทน')">👩‍🏫 หาครูสอนแทน</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')">🔍 ตรวจสอบข้อขัดแย้ง & วิธีแก้</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')">📊 วิเคราะห์ตารางสอน</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('พิมพ์ตารางสอน')">🖨️ พิมพ์ตาราง</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')"><i class="fas fa-bolt"></i> จัดตารางสอนให้หน่อย</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')"><i class="fas fa-flask"></i> ทดลอง What-If ครูลา</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')"><i class="fas fa-fire"></i> Heatmap ห้อง/ครู</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('หาครูสอนแทน')"><i class="fas fa-chalkboard-user"></i> หาครูสอนแทน</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')"><i class="fas fa-magnifying-glass"></i> ตรวจสอบข้อขัดแย้ง & วิธีแก้</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')"><i class="fas fa-chart-column"></i> วิเคราะห์ตารางสอน</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('พิมพ์ตารางสอน')"><i class="fas fa-print"></i> พิมพ์ตาราง</div>
         </div>
 
         <!-- Input Footer -->
@@ -759,17 +759,15 @@ const AI_COPILOT = (() => {
 
   function addGreeting() {
     appendMessage('assistant', `
-      <p>👋 สวัสดีครับ! ผมคือ <strong>EduSched AI Copilot</strong> ขับเคลื่อนด้วยขุมพลัง <strong>Groq LPU LLM</strong> ⚡</p>
-      <p>ผมพร้อมช่วย **สั่งการระบบ** และ **ให้คำปรึกษาเชิงลึก** ทั้งแบบพิมพ์และเสียงพูดคุยทันที:</p>
-      <ul>
-        <li>⚡ <code>จัดตารางสอนให้หน่อย</code> (สั่งรัน Hybrid AI จัดตาราง 100%)</li>
-        <li>🔍 <code>ตรวจสอบข้อขัดแย้งและวิธีแก้</code> (วิเคราะห์ห้องชน/ภาระครูพร้อมแนวทางแก้ไข)</li>
-        <li>📊 <code>วิเคราะห์ตารางสอน</code> (สรุปบทวิเคราะห์เชิงบริหารสถานศึกษา)</li>
-        <li>➕ <code>เพิ่มห้อง LAB-TEST ความจุ 35</code> หรือ <code>เพิ่มอาจารย์...</code></li>
-        <li>🗑️ <code>ลบข้อมูลตารางสอน</code> (เปิดกล่องยืนยันการล้างตาราง)</li>
-        <li>💡 <code>ถามคำถามทั่วไป เช่น กฎ สอศ., การเกลี่ยคาบสอน, ครูภาระน้อยไปทำอย่างไร</code></li>
+      <p style="font-weight:700;margin-bottom:4px;">สวัสดีครับ ผมคือ EduSched AI Copilot</p>
+      <p style="margin-bottom:8px;opacity:0.9;">พิมพ์คำสั่งหรือกดปุ่มลัดด้านล่างได้เลยครับ:</p>
+      <ul style="list-style:none;padding-left:0;margin:0;display:flex;flex-direction:column;gap:6px;">
+        <li style="display:flex;align-items:center;gap:8px;"><i class="fas fa-bolt" style="color:#1366cb;width:14px;text-align:center;"></i><span><strong>จัดตารางสอนให้หน่อย</strong> — รัน AI จัดตารางอัตโนมัติ</span></li>
+        <li style="display:flex;align-items:center;gap:8px;"><i class="fas fa-magnifying-glass" style="color:#0284c7;width:14px;text-align:center;"></i><span><strong>ตรวจสอบข้อขัดแย้ง</strong> — วิเคราะห์จุดชนและวิธีแก้</span></li>
+        <li style="display:flex;align-items:center;gap:8px;"><i class="fas fa-chart-column" style="color:#059669;width:14px;text-align:center;"></i><span><strong>วิเคราะห์ตารางสอน</strong> — สรุปภาพรวมผู้บริหาร</span></li>
+        <li style="display:flex;align-items:center;gap:8px;"><i class="fas fa-plus" style="color:#d97706;width:14px;text-align:center;"></i><span><strong>เพิ่มห้อง / อาจารย์</strong> หรือพิมพ์คำถามทั่วไป</span></li>
       </ul>
-    `, false /* do not auto-speak greeting */);
+    `, false);
   }
 
   function toggle() {
@@ -944,7 +942,7 @@ const AI_COPILOT = (() => {
             const movedCls = hit.isMovedNew ? 'mini-slot-moved' : '';
             html += `
               <td colspan="${span}" class="mini-slot-cell ${isHomeroom ? 'mini-hr' : ''} ${movedCls}" title="${escapeHtml(hit.subject_id)} | ห้อง ${escapeHtml(hit.room_id)} | กลุ่ม ${escapeHtml(hit.group_id)}${hit.isMovedNew ? ' (ย้ายมาใหม่)' : ''}">
-                <div class="ms-code">${hit.isMovedNew ? '★ ' : ''}${escapeHtml(isHomeroom ? 'HR' : hit.subject_id)}</div>
+                <div class="ms-code">${hit.isMovedNew ? '' : ''}${escapeHtml(isHomeroom ? 'HR' : hit.subject_id)}</div>
                 <div class="ms-sub">${escapeHtml(subInfo)}</div>
               </td>
             `;
@@ -1018,7 +1016,7 @@ const AI_COPILOT = (() => {
     if (/heatmap|ความหนาแน่น.*ห้อง|ห้องว่าง.*สอบ|ซ่อมเสริม/i.test(rawText)) {
       if (typeof SCHED !== 'undefined' && typeof SCHED.openHeatmapModal === 'function') {
         setTimeout(() => SCHED.openHeatmapModal(), 120);
-        return `<p>🔥 เปิดหน้าต่าง <strong>Heatmap การใช้ห้องและภาระงานครูรายวัน</strong> จากข้อมูลจริงให้เรียบร้อยแล้วครับ</p>`;
+        return `<p><i class="fas fa-fire"></i> เปิดหน้าต่าง <strong>Heatmap การใช้ห้องและภาระงานครูรายวัน</strong> จากข้อมูลจริงให้เรียบร้อยแล้วครับ</p>`;
       }
       return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อดู Heatmap การใช้ห้องและภาระงานครูครับ</p>`;
     }
@@ -1026,7 +1024,7 @@ const AI_COPILOT = (() => {
     if (/หาครูสอนแทน|ครูสอนแทน|แจ้งลา.*แทน/i.test(rawText) && !/ถ้า|ลองจัด|จำลอง/i.test(rawText)) {
       if (typeof SCHED !== 'undefined' && typeof SCHED.openSubstituteModal === 'function') {
         setTimeout(() => SCHED.openSubstituteModal(), 120);
-        return `<p>👩‍🏫 เปิดหน้าต่าง <strong>แจ้งลา & หาครูสอนแทนอัตโนมัติ (Smart Substitute Finder)</strong> ให้เรียบร้อยแล้วครับ</p>`;
+        return `<p><i class="fas fa-chalkboard-user"></i> เปิดหน้าต่าง <strong>แจ้งลา & หาครูสอนแทนอัตโนมัติ (Smart Substitute Finder)</strong> ให้เรียบร้อยแล้วครับ</p>`;
       }
       return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อใช้งานระบบหาครูสอนแทนอัตโนมัติครับ</p>`;
     }
@@ -1034,7 +1032,7 @@ const AI_COPILOT = (() => {
     if (/ripple|สลับลูกโซ่|โดมิโน|domino/i.test(rawText)) {
       if (typeof SCHED !== 'undefined' && typeof SCHED.openRippleSwapModal === 'function') {
         setTimeout(() => SCHED.openRippleSwapModal(), 120);
-        return `<p>🔗 เปิดเครื่องมือ <strong>Domino Ripple-Swap Engine</strong> (สลับคาบลูกโซ่ 1–3 ทอดแบบ 0 Conflict) ให้เรียบร้อยแล้วครับ</p>`;
+        return `<p><i class="fas fa-link"></i> เปิดเครื่องมือ <strong>Domino Ripple-Swap Engine</strong> (สลับคาบลูกโซ่ 1–3 ทอดแบบ 0 Conflict) ให้เรียบร้อยแล้วครับ</p>`;
       }
       return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อใช้งาน Domino Ripple-Swap ครับ</p>`;
     }
@@ -1042,7 +1040,7 @@ const AI_COPILOT = (() => {
     if (/คอขวด|bottleneck|what-?to-?hire|เพิ่มครู|เพิ่มห้อง.*ถึงจะครบ/i.test(rawText)) {
       if (typeof SCHED !== 'undefined' && typeof SCHED.openBottleneckModal === 'function') {
         setTimeout(() => SCHED.openBottleneckModal(), 120);
-        return `<p>🧠 เปิด <strong>AI Bottleneck &amp; What-to-Hire Advisor</strong> กำลังวิเคราะห์คอขวดและจำลองทางแก้บนข้อมูลจริงครับ</p>`;
+        return `<p><i class="fas fa-brain"></i> เปิด <strong>AI Bottleneck &amp; What-to-Hire Advisor</strong> กำลังวิเคราะห์คอขวดและจำลองทางแก้บนข้อมูลจริงครับ</p>`;
       }
       return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อดู AI Bottleneck Advisor ครับ</p>`;
     }
@@ -1057,7 +1055,7 @@ const AI_COPILOT = (() => {
     if (isWhatIfLeave || isWhatIfRoom) {
       if (typeof SCHED === 'undefined' || typeof SCHED.simulateWhatIfFromChat !== 'function') {
         return `
-          <p>🧪 ฟีเจอร์จำลองตาราง <strong>What-If</strong> ทำงานบนหน้าตารางสอนครับ</p>
+          <p><i class="fas fa-flask"></i> ฟีเจอร์จำลองตาราง <strong>What-If</strong> ทำงานบนหน้าตารางสอนครับ</p>
           <div class="copilot-action-card">
             <button class="copilot-action-btn" onclick="window.location.href='schedule.html'">
               <i class="fas fa-arrow-right"></i> ไปหน้าตารางสอนเพื่อจำลอง What-If
@@ -1109,8 +1107,8 @@ const AI_COPILOT = (() => {
             }
             const chainLine = (m.rippleChain && m.rippleChain.length > 1)
               ? `<div style="margin-top:4px; font-size:10.5px; color:#7dd3fc;">
-                  🔗 <strong>Domino Ripple-Swap (${m.rippleChain.length} ทอด):</strong>
-                  ${m.rippleChain.map(st => `${escapeHtml(st.subject_id)} (${escapeHtml(st.oldDay)} ${st.oldStart}–${st.oldEnd} → ${escapeHtml(st.newDay)} ${st.newStart}–${st.newEnd})`).join(' ➜ ')}
+                  <i class="fas fa-link"></i> <strong>Domino Ripple-Swap (${m.rippleChain.length} ทอด):</strong>
+                  ${m.rippleChain.map(st => `${escapeHtml(st.subject_id)} (${escapeHtml(st.oldDay)} ${st.oldStart}–${st.oldEnd} → ${escapeHtml(st.newDay)} ${st.newStart}–${st.newEnd})`).join('  ')}
                  </div>`
               : '';
             return `<div class="copilot-move-item ok">
@@ -1125,7 +1123,7 @@ const AI_COPILOT = (() => {
           }).join('');
 
       return `
-        <p>🧪 <strong>จำลองย้ายเฉพาะคาบที่กระทบเสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>
+        <p><i class="fas fa-flask"></i> <strong>จำลองย้ายเฉพาะคาบที่กระทบเสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>
         <div class="copilot-action-card">
           <div class="card-title"><i class="fas fa-sliders"></i> ${escapeHtml(simRes.label)}</div>
           <div class="copilot-moves-box">${movesHtml}</div>
@@ -1190,18 +1188,18 @@ const AI_COPILOT = (() => {
             else if (typeof REGISTRATION !== 'undefined' && typeof REGISTRATION.switchTab === 'function') REGISTRATION.switchTab('form');
           }, 150);
           return `
-            <p>📍 <strong>คุณอยู่ที่หน้า ${navTarget.name} อยู่แล้วครับ!</strong></p>
-            <p>✨ ผมได้เปิด <strong>${navTarget.desc}</strong> ให้เรียบร้อยแล้ว สามารถกรอกข้อมูลได้ทันทีครับ</p>
+            <p><i class="fas fa-location-dot"></i> <strong>คุณอยู่ที่หน้า ${navTarget.name} อยู่แล้วครับ!</strong></p>
+            <p><i class="fas fa-wand-magic-sparkles"></i> ผมได้เปิด <strong>${navTarget.desc}</strong> ให้เรียบร้อยแล้ว สามารถกรอกข้อมูลได้ทันทีครับ</p>
           `;
         } else if (navTarget.action === 'add' && typeof SCHED !== 'undefined' && typeof SCHED.openAddModal === 'function') {
           setTimeout(() => SCHED.openAddModal(), 150);
           return `
-            <p>📍 <strong>คุณอยู่ที่หน้า ${navTarget.name} อยู่แล้วครับ!</strong></p>
-            <p>✨ เปิดหน้าต่างสำหรับเพิ่มรายวิชาในตารางให้เรียบร้อยแล้วครับ</p>
+            <p><i class="fas fa-location-dot"></i> <strong>คุณอยู่ที่หน้า ${navTarget.name} อยู่แล้วครับ!</strong></p>
+            <p><i class="fas fa-wand-magic-sparkles"></i> เปิดหน้าต่างสำหรับเพิ่มรายวิชาในตารางให้เรียบร้อยแล้วครับ</p>
           `;
         }
         return `
-          <p>📍 <strong>คุณอยู่ที่หน้า ${navTarget.name} อยู่แล้วครับ!</strong> มีข้อมูลใดที่ต้องการให้ผมช่วยค้นหา ตรวจสอบ หรือดำเนินการเพิ่มเติม แจ้งได้เลยครับ</p>
+          <p><i class="fas fa-location-dot"></i> <strong>คุณอยู่ที่หน้า ${navTarget.name} อยู่แล้วครับ!</strong> มีข้อมูลใดที่ต้องการให้ผมช่วยค้นหา ตรวจสอบ หรือดำเนินการเพิ่มเติม แจ้งได้เลยครับ</p>
         `;
       } else {
         const targetUrl = navTarget.action === 'form' 
@@ -1212,7 +1210,7 @@ const AI_COPILOT = (() => {
           try {
             sessionStorage.setItem('edusched_pending_speech', JSON.stringify({
               text: `ถึงหน้า ${navTarget.name} เรียบร้อยแล้วครับ`,
-              html: `<p>🧭 <strong>ถึงหน้า ${navTarget.name} แล้วครับ!</strong></p><p>${navTarget.desc}</p>`,
+              html: `<p><i class="fas fa-compass"></i> <strong>ถึงหน้า ${navTarget.name} แล้วครับ!</strong></p><p>${navTarget.desc}</p>`,
               openPanel: true,
               time: Date.now()
             }));
@@ -1226,7 +1224,7 @@ const AI_COPILOT = (() => {
         }, 1200);
 
         return `
-          <p>🧭 <strong>รับทราบครับ! กำลังพาคุณไปยังหน้า ${navTarget.name}...</strong></p>
+          <p><i class="fas fa-compass"></i> <strong>รับทราบครับ! กำลังพาคุณไปยังหน้า ${navTarget.name}...</strong></p>
           <div class="copilot-action-card" style="border-left: 3px solid #38bdf8; margin:8px 0; padding:10px 14px; background:rgba(56,189,248,0.06); border-radius:8px;">
             <div class="card-title" style="color:#38bdf8; font-weight:600; font-size:13px; display:flex; align-items:center; gap:6px;">
               <i class="fas ${navTarget.icon}"></i> ${navTarget.name}
@@ -1248,20 +1246,20 @@ const AI_COPILOT = (() => {
     // ─────────────────────────────────────────────────────────
     if (/มีหน้าอะไรบ้าง|เมนูทั้งหมด|หน้าระบบ|รายการหน้า|รายชื่อหน้า/.test(text)) {
       return `
-        <p>🧭 <strong>หน้าระบบทั้งหมดใน EduSched AI:</strong></p>
+        <p><i class="fas fa-compass"></i> <strong>หน้าระบบทั้งหมดใน EduSched AI:</strong></p>
         <ul style="margin:6px 0; padding-left:18px; line-height:1.7; font-size:12px;">
-          <li><a href="index.html" style="color:#38bdf8; text-decoration:none;">📊 <strong>แดชบอร์ด</strong> (ภาพรวมวิทยาลัยและสถิติ)</a></li>
-          <li><a href="schedule.html" style="color:#38bdf8; text-decoration:none;">📅 <strong>จัดการตารางสอน</strong> (ระบบจัดตาราง AI)</a></li>
-          <li><a href="rooms.html" style="color:#38bdf8; text-decoration:none;">🚪 <strong>ห้องเรียน</strong> (ข้อมูลห้องและห้องแล็บ)</a></li>
-          <li><a href="groups.html" style="color:#38bdf8; text-decoration:none;">👥 <strong>กลุ่มนักเรียน</strong> (ข้อมูลชั้นเรียน)</a></li>
-          <li><a href="students.html" style="color:#38bdf8; text-decoration:none;">🎓 <strong>ข้อมูลนักเรียน</strong> (รายชื่อและเงื่อนไขพิเศษ)</a></li>
-          <li><a href="teachers.html" style="color:#38bdf8; text-decoration:none;">👨‍🏫 <strong>ข้อมูลอาจารย์</strong> (รายชื่อและเพดานชั่วโมง)</a></li>
-          <li><a href="subjects.html" style="color:#38bdf8; text-decoration:none;">📖 <strong>รายวิชา</strong> (หลักสูตรและหน่วยกิต)</a></li>
-          <li><a href="teaching-load.html" style="color:#38bdf8; text-decoration:none;">📋 <strong>ภาระงานสอน</strong> (มอบหมายชั่วโมงสอน)</a></li>
-          <li><a href="registration.html" style="color:#38bdf8; text-decoration:none;">📝 <strong>การลงทะเบียน</strong> (รายวิชาที่กลุ่มเรียนลง)</a></li>
-          <li><a href="help.html" style="color:#38bdf8; text-decoration:none;">❓ <strong>คู่มือการใช้งาน</strong> (วิธีใช้งานระบบ)</a></li>
+          <li><a href="index.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-chart-pie"></i> <strong>แดชบอร์ด</strong> (ภาพรวมวิทยาลัยและสถิติ)</a></li>
+          <li><a href="schedule.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-calendar-days"></i> <strong>จัดการตารางสอน</strong> (ระบบจัดตาราง AI)</a></li>
+          <li><a href="rooms.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-door-open"></i> <strong>ห้องเรียน</strong> (ข้อมูลห้องและห้องแล็บ)</a></li>
+          <li><a href="groups.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-users"></i> <strong>กลุ่มนักเรียน</strong> (ข้อมูลชั้นเรียน)</a></li>
+          <li><a href="students.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-user-graduate"></i> <strong>ข้อมูลนักเรียน</strong> (รายชื่อและเงื่อนไขพิเศษ)</a></li>
+          <li><a href="teachers.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-chalkboard-user"></i> <strong>ข้อมูลอาจารย์</strong> (รายชื่อและเพดานชั่วโมง)</a></li>
+          <li><a href="subjects.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-book-open"></i> <strong>รายวิชา</strong> (หลักสูตรและหน่วยกิต)</a></li>
+          <li><a href="teaching-load.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-clipboard-list"></i> <strong>ภาระงานสอน</strong> (มอบหมายชั่วโมงสอน)</a></li>
+          <li><a href="registration.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-file-pen"></i> <strong>การลงทะเบียน</strong> (รายวิชาที่กลุ่มเรียนลง)</a></li>
+          <li><a href="help.html" style="color:#38bdf8; text-decoration:none;"><i class="fas fa-circle-question"></i> <strong>คู่มือการใช้งาน</strong> (วิธีใช้งานระบบ)</a></li>
         </ul>
-        <p style="font-size:11.5px; color:#94a3b8; margin-top:4px;">💡 คุณสามารถบอกผม เช่น <em>"พาไปหน้านักเรียน"</em> หรือ <em>"เปิดหน้าห้องเรียน"</em> ได้เลยครับ</p>
+        <p style="font-size:11.5px; color:#94a3b8; margin-top:4px;"><i class="fas fa-lightbulb"></i> คุณสามารถบอกผม เช่น <em>"พาไปหน้านักเรียน"</em> หรือ <em>"เปิดหน้าห้องเรียน"</em> ได้เลยครับ</p>
       `;
     }
 
@@ -1275,7 +1273,7 @@ const AI_COPILOT = (() => {
         }, 500);
 
         return `
-          <p>🚀 <strong>รับคำสั่งเรียบร้อยครับ!</strong></p>
+          <p><i class="fas fa-rocket"></i> <strong>รับคำสั่งเรียบร้อยครับ!</strong></p>
           <p>กำลังส่งคำสั่งไปยัง <strong>Constraint Solver Agent</strong> เพื่อเริ่มประมวลผลตารางสอนแบบ <em>Zero-Collision</em> ทันที...</p>
           <div class="copilot-action-card">
             <div class="card-title"><i class="fas fa-microchip"></i> สถานะการประมวลผล</div>
@@ -1287,7 +1285,7 @@ const AI_COPILOT = (() => {
           try {
             sessionStorage.setItem('edusched_pending_speech', JSON.stringify({
               text: 'ถึงหน้าจัดการตารางสอนแล้วครับ กำลังเริ่มประมวลผลจัดตารางแบบ Zero-Collision ทันทีครับ',
-              html: '<p>🚀 <strong>ถึงหน้าจัดการตารางสอนแล้วครับ!</strong> กำลังเริ่มประมวลผลจัดตารางแบบ Zero-Collision ทันที...</p>',
+              html: '<p><i class="fas fa-rocket"></i> <strong>ถึงหน้าจัดการตารางสอนแล้วครับ!</strong> กำลังเริ่มประมวลผลจัดตารางแบบ Zero-Collision ทันที...</p>',
               openPanel: true,
               time: Date.now()
             }));
@@ -1301,7 +1299,7 @@ const AI_COPILOT = (() => {
         }, 1200);
 
         return `
-          <p>🚀 <strong>รับคำสั่งจัดตารางสอนครับ!</strong></p>
+          <p><i class="fas fa-rocket"></i> <strong>รับคำสั่งจัดตารางสอนครับ!</strong></p>
           <p>กำลังพาคุณไปยังหน้า <strong>จัดการตารางสอน (schedule.html)</strong> เพื่อเริ่มประมวลผลจัดตารางแบบ Zero-Collision ทันที...</p>
           <div class="copilot-action-card" style="border-left: 3px solid #a855f7; margin:8px 0; padding:10px 14px; background:rgba(168,85,247,0.06); border-radius:8px;">
             <div class="card-title" style="color:#c084fc; font-weight:600; font-size:13px; display:flex; align-items:center; gap:6px;">
@@ -1325,14 +1323,14 @@ const AI_COPILOT = (() => {
       if (typeof SCHED !== 'undefined' && typeof SCHED.printSchedule === 'function') {
         close();
         setTimeout(() => SCHED.printSchedule(), 350);
-        return `<p>🖨️ <strong>เปิดหน้าต่างเตรียมพิมพ์ตารางสอน (Print Preview / Save PDF) เรียบร้อยครับ!</strong> กล่องแชทถูกซ่อนอัตโนมัติเพื่อให้เอกสารพอดีหน้า A4 แนวนอน</p>`;
+        return `<p><i class="fas fa-print"></i> <strong>เปิดหน้าต่างเตรียมพิมพ์ตารางสอน (Print Preview / Save PDF) เรียบร้อยครับ!</strong> กล่องแชทถูกซ่อนอัตโนมัติเพื่อให้เอกสารพอดีหน้า A4 แนวนอน</p>`;
       }
     }
 
     if (/excel|export|ดาวน์โหลด excel|ส่งออก/.test(text)) {
       if (typeof SCHED !== 'undefined' && typeof SCHED.exportExcel === 'function') {
         setTimeout(() => SCHED.exportExcel(), 400);
-        return `<p>📗 <strong>กำลังดาวน์โหลดไฟล์ Excel (.xlsx) ให้เรียบร้อยครับ!</strong> พร้อมการรวมเซลล์คาบต่อเนื่องและหัวตารางเอกสารทางการศึกษา</p>`;
+        return `<p><i class="fas fa-file-excel"></i> <strong>กำลังดาวน์โหลดไฟล์ Excel (.xlsx) ให้เรียบร้อยครับ!</strong> พร้อมการรวมเซลล์คาบต่อเนื่องและหัวตารางเอกสารทางการศึกษา</p>`;
       }
     }
 
@@ -1564,14 +1562,14 @@ const AI_COPILOT = (() => {
     // 10. Fallback กรณีเกิดข้อผิดพลาดในการเชื่อมต่อ Groq
     // ─────────────────────────────────────────────────────────
     return `
-      <p>💡 ผมได้รับคำถาม: <em>"${escapeHtml(rawText)}"</em></p>
+      <p><i class="fas fa-lightbulb"></i> ผมได้รับคำถาม: <em>"${escapeHtml(rawText)}"</em></p>
       <p>คุณสามารถสั่งงานให้ผมช่วยเหลือเรื่องใดเรื่องหนึ่งดังนี้ครับ:</p>
       <ul>
-        <li>⚡ พิมพ์ <code>จัดตารางสอนให้หน่อย</code> เพื่อเริ่มจัดตารางอัตโนมัติ</li>
-        <li>🔍 พิมพ์ <code>ตรวจสอบข้อขัดแย้ง</code> เพื่อดูจุดชนและวิธีแก้</li>
-        <li>📊 พิมพ์ <code>วิเคราะห์ตารางสอน</code> เพื่อดูบทสรุปผู้บริหาร</li>
-        <li>➕ พิมพ์ <code>เพิ่มห้อง LAB-NEW ความจุ 30</code> หรือ <code>เพิ่มอาจารย์...</code></li>
-        <li>🗑️ พิมพ์ <code>ล้างตารางสอน</code> หรือ <code>ลบวิชา...</code></li>
+        <li><i class="fas fa-bolt"></i> พิมพ์ <code>จัดตารางสอนให้หน่อย</code> เพื่อเริ่มจัดตารางอัตโนมัติ</li>
+        <li><i class="fas fa-magnifying-glass"></i> พิมพ์ <code>ตรวจสอบข้อขัดแย้ง</code> เพื่อดูจุดชนและวิธีแก้</li>
+        <li><i class="fas fa-chart-pie"></i> พิมพ์ <code>วิเคราะห์ตารางสอน</code> เพื่อดูบทสรุปผู้บริหาร</li>
+        <li><i class="fas fa-plus"></i> พิมพ์ <code>เพิ่มห้อง LAB-NEW ความจุ 30</code> หรือ <code>เพิ่มอาจารย์...</code></li>
+        <li><i class="fas fa-trash"></i> พิมพ์ <code>ล้างตารางสอน</code> หรือ <code>ลบวิชา...</code></li>
       </ul>
     `;
   }

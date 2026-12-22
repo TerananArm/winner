@@ -9,12 +9,14 @@ const TL = (() => {
   let _deleteId = null;
 
   async function loadAll() {
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('tl-tbody', 6, 4);
     try {
-      const [loadsRes, teachersRes, subjectsRes] = await Promise.all([
+      const req = Promise.all([
         db.from(TABLES.TEACHING_LOADS).select('*').order('id', { ascending: false }),
         db.from(TABLES.TEACHERS).select('*').order('teacher_name'),
         db.from(TABLES.SUBJECTS).select('*').order('subject_id')
       ]);
+      const [loadsRes, teachersRes, subjectsRes] = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(req, 600) : await req;
 
       _loads = loadsRes.data || [];
       _teachers = teachersRes.data || [];
@@ -111,11 +113,7 @@ const TL = (() => {
           <td style="font-weight:600;">${t ? t.teacher_name : '-'}</td>
           <td><span class="badge badge-primary">${l.subject_id}</span></td>
           <td>${s ? s.subject_name : '-'}</td>
-          <td>
-            <button class="btn btn-danger btn-sm" onclick="TL.openDeleteModal(${l.id})" title="ลบภาระงานสอน">
-              <i class="fas fa-trash"></i>
-            </button>
-          </td>
+          <td style="text-align:center;"><div class="table-actions-group"><button class="action-btn action-btn-edit" onclick="TL.edit(${l.id})" title="แก้ไขภาระงานสอน"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" onclick="TL.openDeleteModal(${l.id})" title="ลบภาระงานสอน"><i class="fas fa-trash-can"></i></button></div></td>
         </tr>
       `;
     }).join('');
@@ -283,9 +281,11 @@ const TL = (() => {
     }
   }
 
+  function edit(id) { const l = _loads.find(x => x.id === id); if (!l) return; const tSelect = document.getElementById('tl-teacher'); const sSelect = document.getElementById('tl-subject'); if (tSelect) tSelect.value = l.teacher_id || ''; if (sSelect) sSelect.value = l.subject_id || ''; switchTab('form'); sSelect?.focus(); showToast('info', 'โหมดแก้ไขข้อมูล', 'เลือกข้อมูลภาระงานสอนลงในฟอร์มแล้ว'); }
   return {
     loadAll,
     save,
+    edit,
     clearForm,
     renderTable,
     switchTab,

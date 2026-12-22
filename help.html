@@ -62,10 +62,10 @@
         </div>
 
         <section style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
-          <h2 style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:8px;">
+          <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">
             <i class="fas fa-lightbulb" style="color:#fbbf24;margin-right:8px;"></i>แนวคิดของระบบ
           </h2>
-          <p style="font-size:13px;line-height:1.8;color:#cbd5e1;margin:0;">
+          <p style="font-size:13px;line-height:1.8;color:var(--text-secondary);margin:0;">
             EduSched AI จัดตารางสอนด้วยแนวทาง <strong>Agentic AI (Plan – Act – Check – Explain)</strong>
             โดยแปลงข้อมูลของสถานศึกษาเป็นข้อจำกัดเชิงตรรกะ (Constraints) แล้วแก้ปัญหาด้วย
             <strong>CSP + Heuristic Search (Most-Constrained-First + Mulberry32 Seed)</strong>
@@ -75,10 +75,10 @@
         </section>
 
         <section style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
-          <h2 style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:10px;">
+          <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:10px;">
             <i class="fas fa-list-check" style="color:#34d399;margin-right:8px;"></i>ขั้นตอนใช้งาน (End-to-End)
           </h2>
-          <ol style="font-size:13px;line-height:1.9;color:#cbd5e1;margin:0;padding-left:20px;">
+          <ol style="font-size:13px;line-height:1.9;color:var(--text-secondary);margin:0;padding-left:20px;">
             <li>นำเข้าข้อมูลพื้นฐาน: <strong>ห้องเรียน / กลุ่มนักเรียน / นักเรียน / อาจารย์ / รายวิชา</strong>
               (รองรับ Excel–CSV พร้อมแม่แบบ และมีหน้าต่างพรีวิวก่อนบันทึกทุกหน้า)</li>
             <li>กำหนด <strong>ภาระงานสอน</strong> และ <strong>ข้อมูลการลงทะเบียน</strong> (วิชาที่แต่ละกลุ่มเรียน)</li>
@@ -90,10 +90,10 @@
         </section>
 
         <section style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
-          <h2 style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:10px;">
+          <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:10px;">
             <i class="fas fa-shield-halved" style="color:#818cf8;margin-right:8px;"></i>ข้อจำกัดที่ระบบบังคับใช้จริง
           </h2>
-          <ul style="font-size:13px;line-height:1.9;color:#cbd5e1;margin:0;padding-left:20px;">
+          <ul style="font-size:13px;line-height:1.9;color:var(--text-secondary);margin:0;padding-left:20px;">
             <li>ครูหนึ่งท่านสอนได้ครั้งละหนึ่งคาบ (ไม่ชนคาบ) และไม่เกิน <code>max_hours</code> ชั่วโมง/สัปดาห์</li>
             <li>ห้องเรียนหนึ่งห้องรับได้ครั้งละหนึ่งกลุ่ม และต้องมี <strong>ความจุ ≥ จำนวนนักเรียน</strong> ของกลุ่ม (หรือผลรวมกลุ่มที่เรียนร่วม)</li>
             <li>กลุ่มเรียนหนึ่งกลุ่มเรียนได้ครั้งละหนึ่งวิชา (ไม่ชนเวลา) และวิชาปฏิบัติต่อเนื่องถูกจัดเป็นบล็อกติดกัน</li>
@@ -108,10 +108,10 @@
         </section>
 
         <section style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
-          <h2 style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:10px;">
+          <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:10px;">
             <i class="fas fa-sliders" style="color:#38bdf8;margin-right:8px;"></i>การทำซ้ำและความโปร่งใส
           </h2>
-          <ul style="font-size:13px;line-height:1.9;color:#cbd5e1;margin:0;padding-left:20px;">
+          <ul style="font-size:13px;line-height:1.9;color:var(--text-secondary);margin:0;padding-left:20px;">
             <li>ช่อง <strong>Seed</strong> ควบคุมความสุ่ม: Seed เดิม + ข้อมูลเดิม = ผลลัพธ์เดิมเสมอ (ทำซ้ำได้ 100%)</li>
             <li><strong>Audit Hash</strong> คำนวณจากเนื้อหาตารางจริง (กลุ่มเรียน–วัน–คาบ–วิชา–ครู–ห้อง) จึงใช้ยืนยันว่าผลลัพธ์ไม่ถูกแก้ภายหลัง</li>
             <li><strong>Stress Test</strong> วัดเวลาประมวลผลจริงในเบราว์เซอร์ พร้อมนับกฎที่วางได้/ถูกปฏิเสธ และตรวจข้อขัดแย้งคงเหลือ</li>
@@ -119,18 +119,18 @@
         </section>
 
         <section style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 20px;">
-          <h2 style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:10px;">
+          <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:10px;">
             <i class="fas fa-circle-question" style="color:#f472b6;margin-right:8px;"></i>คำถามที่พบบ่อย
           </h2>
-          <p style="font-size:13px;line-height:1.8;color:#cbd5e1;margin:0 0 8px;">
+          <p style="font-size:13px;line-height:1.8;color:var(--text-secondary);margin:0 0 8px;">
             <strong>จัดตารางแล้วมีบางวิชาไม่ถูกจัด?</strong> ระบบจะแจ้งจำนวนบล็อกที่จัดไม่ได้ —
             เปิด <em>ตรวจความพร้อม</em> เพื่อดูสาเหตุ (ห้องไม่พอ / ครูเต็มชั่วโมง / เงื่อนไขเวลา) พร้อมคำแนะนำ
           </p>
-          <p style="font-size:13px;line-height:1.8;color:#cbd5e1;margin:0 0 8px;">
+          <p style="font-size:13px;line-height:1.8;color:var(--text-secondary);margin:0 0 8px;">
             <strong>ต้องการตารางพิมพ์ที่สะอาด?</strong> กดปุ่ม <em>พิมพ์</em> ในหน้าตารางสอน ระบบจะพิมพ์เฉพาะตาราง
             (ไม่มีหัว/ท้ายเอกสาร) บนกระดาษ A4 แนวนอน
           </p>
-          <p style="font-size:13px;line-height:1.8;color:#cbd5e1;margin:0;">
+          <p style="font-size:13px;line-height:1.8;color:var(--text-secondary);margin:0;">
             <strong>ต้องการตารางทั้งโรงเรียน?</strong> ใช้ปุ่ม <em>ตารางสรุปรวม</em> ในเครื่องมือเพิ่มเติม
             หรือส่งออกปฏิทิน .ics ไปใช้กับ Google Calendar / Microsoft Outlook
           </p>

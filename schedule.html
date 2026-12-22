@@ -89,13 +89,13 @@
       <!-- Page Content -->
       <main class="page-content sched-page-container">
         <!-- ── Page Header matching user screenshot ── -->
-        <div class="sched-header-section">
+        <div class="sched-header-section" style="display:flex;align-items:center;gap:16px;">
           <a href="index.html" class="back-btn" title="กลับหน้าแดชบอร์ด">
-            <i class="fas fa-chevron-left"></i>
+            <i class="fas fa-arrow-left"></i>
           </a>
           <div class="sched-header-titles">
-            <h1 class="sched-title">จัดการตารางสอน</h1>
-            <p class="sched-subtitle">จัดการตารางเรียนและตารางสอนทั้งหมด</p>
+            <h1 class="page-title sched-title">จัดการตารางสอน</h1>
+            <p class="page-subtitle sched-subtitle">จัดการตารางเรียนและตารางสอนทั้งหมด</p>
           </div>
         </div>
 
@@ -110,7 +110,7 @@
                 </label>
                 <select class="sched-select-input" id="sched-view-type" onchange="SCHED.onViewTypeChange()">
                   <option value="student">กลุ่มเรียน (Student Group)</option>
-                  <option value="student_lookup">🔍 ค้นหารายบุคคล (Student Lookup)</option>
+                  <option value="student_lookup">ค้นหารายบุคคล (Student Lookup)</option>
                   <option value="teacher">ครูผู้สอน (Teacher)</option>
                   <option value="room">ห้องเรียน (Room)</option>
                   <option value="subject">รายวิชา (Subject)</option>
@@ -285,7 +285,7 @@
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openRippleSwapModal()"
               title="AI ต่อรองสลับคาบแบบลูกโซ่ 1–3 ทอด เมื่อไม่มีช่องว่างตรงๆ (Domino Ripple-Swap)">
-              <i class="fas fa-diagram-next" style="color:#a855f7;"></i> สลับลูกโซ่ (Ripple-Swap)
+              <i class="fas fa-diagram-next" style="color:#38bdf8;"></i> สลับลูกโซ่ (Ripple-Swap)
             </button>
             <button class="btn btn-ghost btn-xs" onclick="SCHED.openBottleneckModal()"
               title="วิเคราะห์คอขวดและจำลองพิสูจน์ว่าต้องเพิ่มครู/ห้องไหนถึงจัดได้ครบ 100%">
@@ -326,7 +326,7 @@
         <div class="print-doc-header" id="print-doc-header">
           <div class="print-header-top">
             <div class="print-logo-box">
-              <div class="print-logo-badge">🎓</div>
+              <div class="print-logo-badge"><i class="fas fa-graduation-cap"></i></div>
               <div class="print-school-titles">
                 <div class="print-school-name">วิทยาลัยและสถาบันการศึกษา – ฝ่ายวิชาการและแผนการเรียนการสอน</div>
                 <h1 class="print-doc-title" id="print-doc-main-title">ตารางเรียน – ประจำภาคเรียนที่ 1 ปีการศึกษา 2568
@@ -861,7 +861,7 @@
         <div style="display:flex; gap:8px;">
           <button class="btn btn-ghost" onclick="SCHED.closeLlmModal()">ปิด</button>
           <button class="btn btn-primary" onclick="SCHED.copyLlmReport()"
-            style="background:#7c3aed; border-color:#a855f7;">
+            style="background:#7c3aed; border-color:#38bdf8;">
             <i class="fas fa-copy"></i> คัดลอกรายงานบทวิเคราะห์
           </button>
         </div>
@@ -978,7 +978,7 @@
     <div class="modal print-preview-modal-dialog">
       <div class="modal-header print-preview-modal-header">
         <div style="display:flex;align-items:center;gap:12px;">
-          <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(168,85,247,0.2));display:flex;align-items:center;justify-content:center;color:#818cf8;font-size:17px;">
+          <div style="width:38px;height:38px;border-radius:10px;background:rgba(37,99,235,0.16);display:flex;align-items:center;justify-content:center;color:#60a5fa;font-size:17px;">
             <i class="fas fa-print"></i>
           </div>
           <div>

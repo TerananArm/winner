@@ -13,8 +13,10 @@ const STUDENTS = (() => {
   const LOCAL_STORAGE_KEY = 'edusched_students_cache';
 
   async function init() {
-    await loadGroups();
-    await loadStudents();
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('students-tbody', 7, 4);
+    const run = Promise.all([loadGroups(), loadStudents()]);
+    if (window.SKELETON_UI) await window.SKELETON_UI.minDelay(run, 600);
+    else await run;
     renderTable();
   }
 
@@ -188,17 +190,7 @@ const STUDENTS = (() => {
           <td>${s.level || '-'}</td>
           <td><span class="badge ${badgeClass}">${s.special_condition || 'ปกติ'}</span></td>
           <td style="text-align:center;">
-            <div style="display:inline-flex;gap:6px;">
-              <a href="schedule.html?student=${encodeURIComponent(s.student_code)}" class="icon-btn" title="ดูตารางเรียนของนักเรียนคนนี้" style="width:30px;height:30px;font-size:12px;color:#38bdf8;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">
-                <i class="fas fa-calendar-days"></i>
-              </a>
-              <button class="icon-btn" title="แก้ไข" onclick="STUDENTS.edit('${s.student_code}')" style="width:30px;height:30px;font-size:12px;">
-                <i class="fas fa-pen-to-square"></i>
-              </button>
-              <button class="icon-btn text-danger" title="ลบ" onclick="STUDENTS.remove('${s.student_code}')" style="width:30px;height:30px;font-size:12px;">
-                <i class="fas fa-trash-can"></i>
-              </button>
-            </div>
+            <div class="table-actions-group"><a href="schedule.html?student=${encodeURIComponent(s.student_code)}" class="action-btn action-btn-view" title="ดูตารางเรียนของนักเรียนคนนี้"><i class="fas fa-calendar-days"></i></a><button class="action-btn action-btn-edit" title="แก้ไข" onclick="STUDENTS.edit('${s.student_code}')"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" title="ลบ" onclick="STUDENTS.remove('${s.student_code}')"><i class="fas fa-trash-can"></i></button></div>
           </td>
         </tr>
       `;

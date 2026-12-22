@@ -136,18 +136,16 @@ function showToast(type = 'info', title = '', message = '') {
   const toast = document.createElement('div');
   const toneClass = (type === 'warning' || type === 'error') ? 'toast-error' : (type === 'success' ? 'toast-success' : 'toast-info');
   toast.className = `toast ${toneClass}`;
-  toast.innerHTML = `
-    <i class="toast-icon ${icons[type] || icons.info}"></i>
-    <div class="toast-body">
-      <div class="toast-title">${finalTitle}</div>
-      ${finalMsg ? `<div class="toast-msg">${finalMsg}</div>` : ''}
-    </div>
-  `;
+  toast.title = 'คลิกเพื่อปิดการแจ้งเตือน';
+  let dismissTimer = null, remaining = 3600, startedAt = Date.now(), dismissed = false;
+  const dismiss = () => { if (dismissed) return; dismissed = true; clearTimeout(dismissTimer); toast.classList.add('out'); setTimeout(() => toast.remove(), 280); };
+  const startTimer = () => { startedAt = Date.now(); dismissTimer = setTimeout(dismiss, remaining); };
+  toast.onclick = dismiss;
+  toast.addEventListener('mouseenter', () => { clearTimeout(dismissTimer); remaining = Math.max(0, remaining - (Date.now() - startedAt)); });
+  toast.addEventListener('mouseleave', () => { if (!dismissed) startTimer(); });
+  toast.innerHTML = `<i class="toast-icon ${icons[type] || icons.info}"></i><div class="toast-body"><div class="toast-title">${finalTitle}</div>${finalMsg ? `<div class="toast-msg">${finalMsg}</div>` : ''}</div>`;
   container.appendChild(toast);
-  setTimeout(() => {
-    toast.classList.add('out');
-    setTimeout(() => toast.remove(), 350);
-  }, 4500);
+  startTimer();
 }
 
 
@@ -329,7 +327,7 @@ function showImportPreview(opts) {
       </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid rgba(255,255,255,.08);">
         <button type="button" data-act="cancel" style="background:rgba(255,255,255,.06);color:#e2e8f0;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 18px;font-size:13px;cursor:pointer;">ยกเลิก</button>
-        <button type="button" data-act="confirm" style="background:linear-gradient(135deg,#6366f1,#818cf8);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;"><i class="fas fa-floppy-disk" style="margin-right:6px;"></i>ยืนยันบันทึก ${rows.length} รายการ</button>
+        <button type="button" data-act="confirm" style="background:#1366cb;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;"><i class="fas fa-floppy-disk" style="margin-right:6px;"></i>ยืนยันบันทึก ${rows.length} รายการ</button>
       </div>
     </div>`;
 
@@ -370,6 +368,7 @@ const THEME = {
   setTheme(theme) {
     localStorage.setItem('edusched_theme', theme);
     this.applyTheme(theme);
+    if (window.LORDICON_UI) window.LORDICON_UI.syncColors();
     window.dispatchEvent(new CustomEvent('edusched:themeChange', { detail: { theme } }));
   },
 
@@ -378,7 +377,7 @@ const THEME = {
     const next = current === 'dark' ? 'light' : 'dark';
     this.setTheme(next);
     if (typeof showToast === 'function') {
-      showToast('info', 'เปลี่ยนธีมสำเร็จ', `สลับเป็น ${next === 'light' ? '☀️ โหมดสว่าง (Light Mode)' : '🌙 โหมดมืด (Dark Mode)'} เรียบร้อยแล้ว`);
+      showToast('info', 'เปลี่ยนธีมสำเร็จ', `สลับเป็น ${next === 'light' ? 'โหมดสว่าง (Light Mode)' : 'โหมดมืด (Dark Mode)'} เรียบร้อยแล้ว`);
     }
     return next;
   },
@@ -414,7 +413,7 @@ const AUTH = {
     id: 'admin',
     username: 'admin',
     name: 'ผู้ดูแลระบบ (Admin)',
-    badgeIcon: '👑',
+    badgeIcon: '<i class="fas fa-crown"></i>',
     badgeClass: 'badge-admin',
     title: 'ผู้ดูแลระบบงานตารางสอนและวิชาการ',
     email: 'admin@edusched.ac.th'
@@ -498,13 +497,13 @@ const AUTH = {
             (dbUser.role === 'student' && (p === 'student123' || p === '123456' || p === dbUser.username));
 
           if (passMatch) {
-            const roleIcons = { admin: '👑', teacher: '👨‍🏫', student: '🎓' };
+            const roleIcons = { admin: '<i class="fas fa-crown"></i>', teacher: '<i class="fas fa-chalkboard-user"></i>', student: '<i class="fas fa-user-graduate"></i>' };
             const sessionUser = {
               role: dbUser.role,
               id: dbUser.ref_id || dbUser.username,
               username: dbUser.username,
               name: dbUser.name,
-              badgeIcon: roleIcons[dbUser.role] || '👤',
+              badgeIcon: roleIcons[dbUser.role] || '<i class="fas fa-user"></i>',
               badgeClass: `badge-${dbUser.role}`,
               title: dbUser.role === 'admin'
                 ? 'ผู้ดูแลระบบงานตารางสอนและวิชาการ'
@@ -541,7 +540,7 @@ const AUTH = {
           id: 'admin',
           username: 'admin',
           name: 'ผู้ดูแลระบบ (Admin)',
-          badgeIcon: '👑',
+          badgeIcon: '<i class="fas fa-crown"></i>',
           badgeClass: 'badge-admin',
           title: 'ผู้ดูแลระบบงานตารางสอนและวิชาการ',
           email: 'admin@edusched.ac.th',
@@ -633,7 +632,7 @@ const AUTH = {
         teacher_id: teacher.teacher_id,
         username: teacher.teacher_id,
         name: teacher.teacher_name,
-        badgeIcon: '👨‍🏫',
+        badgeIcon: '<i class="fas fa-chalkboard-user"></i>',
         badgeClass: 'badge-teacher',
         title: `ครูผู้สอน (${teacher.role || 'ฝ่ายวิชาการ'})`,
         max_hours: teacher.max_hours || 20,
@@ -734,7 +733,7 @@ const AUTH = {
         group_id: student ? student.group_id : studentGroup.group_id,
         username: userCode,
         name: student ? student.name : `กลุ่มเรียน ${studentGroup.group_name}`,
-        badgeIcon: '🎓',
+        badgeIcon: '<i class="fas fa-user-graduate"></i>',
         badgeClass: 'badge-student',
         title: student ? `นักศึกษา (${student.department || ''} · ${student.level || ''})` : `กลุ่มเรียน ${studentGroup.group_name}`,
         department: student ? student.department : '',
@@ -762,13 +761,13 @@ const AUTH = {
         if (p !== savedPwd) {
           return { success: false, message: 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบรหัสผ่านอีกครั้ง' };
         }
-        const roleIcons = { admin: '👑', teacher: '👨‍🏫', student: '🎓' };
+        const roleIcons = { admin: '<i class="fas fa-crown"></i>', teacher: '<i class="fas fa-chalkboard-user"></i>', student: '<i class="fas fa-user-graduate"></i>' };
         const regSession = {
           role: localReg.role,
           id: localReg.username,
           username: localReg.username,
           name: localReg.name,
-          badgeIcon: roleIcons[localReg.role] || '👤',
+          badgeIcon: roleIcons[localReg.role] || '<i class="fas fa-user"></i>',
           badgeClass: `badge-${localReg.role}`,
           title: localReg.role === 'teacher'
             ? `ครูผู้สอน (${localReg.username})`
@@ -1063,7 +1062,7 @@ const AUTH = {
       <div class="user-profile-widget" id="userProfileWidget">
         <button type="button" class="user-profile-btn" id="userProfileBtn" onclick="AUTH.toggleUserMenu()">
           <span class="user-avatar-badge ${currentUser.badgeClass || 'badge-admin'}" id="headerUserBadge">
-            ${currentUser.badgeIcon || '👑'}
+            ${currentUser.badgeIcon || '<i class="fas fa-crown"></i>'}
           </span>
           <div class="user-info-text">
             <span class="user-info-name" id="headerUserName">${currentUser.name}</span>
@@ -1076,7 +1075,7 @@ const AUTH = {
         <div class="user-menu-popover hidden" id="userMenuPopover">
           <div class="user-menu-header">
             <span class="user-avatar-badge ${currentUser.badgeClass || 'badge-admin'}" style="width:40px;height:40px;font-size:20px;">
-              ${currentUser.badgeIcon || '👑'}
+              ${currentUser.badgeIcon || '<i class="fas fa-crown"></i>'}
             </span>
             <div style="flex:1;overflow:hidden;">
               <div style="font-weight:700;font-size:13.5px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
@@ -1252,9 +1251,207 @@ const AUTH = {
 
 window.AUTH = AUTH;
 
+// ── Lordicon Animated Icons Upgrade (Crisp system-regular/solid) ──
+const LORDICON_UI = {
+  MAP: {
+    'dashboard.svg': 'https://cdn.lordicon.com/wmwqvixz.json',
+    'schedule.svg': 'https://cdn.lordicon.com/abfverha.json',
+    'room.svg': 'https://cdn.lordicon.com/jnikqyih.json',
+    'group.svg': 'https://cdn.lordicon.com/fdxqrdfe.json',
+    'student.svg': 'https://cdn.lordicon.com/kthelypq.json',
+    'teacher.svg': 'https://cdn.lordicon.com/hrjifpbq.json',
+    'subject.svg': 'https://cdn.lordicon.com/depeqmsz.json',
+    'teaching-load.svg': 'https://cdn.lordicon.com/lyrrgrsl.json',
+    'registration.svg': 'https://cdn.lordicon.com/oqdmuxru.json',
+    'help.svg': 'https://cdn.lordicon.com/axteoudt.json'
+  },
+  FA_MAP: {
+    'fa-bolt': 'https://cdn.lordicon.com/lupuorrc.json',
+    'fa-wand-magic-sparkles': 'https://cdn.lordicon.com/lupuorrc.json',
+    'fa-chart-pie': 'https://cdn.lordicon.com/vduvxizq.json',
+    'fa-chart-column': 'https://cdn.lordicon.com/vduvxizq.json',
+    'fa-calendar-days': 'https://cdn.lordicon.com/abfverha.json',
+    'fa-calendar-check': 'https://cdn.lordicon.com/abfverha.json',
+    'fa-magnifying-glass': 'https://cdn.lordicon.com/kkvxgpti.json',
+    'fa-trash': 'https://cdn.lordicon.com/wpyrrmcq.json',
+    'fa-trash-can': 'https://cdn.lordicon.com/wpyrrmcq.json',
+    'fa-plus': 'https://cdn.lordicon.com/oqdmuxru.json',
+    'fa-floppy-disk': 'https://cdn.lordicon.com/oqdmuxru.json',
+    'fa-circle-check': 'https://cdn.lordicon.com/oqdmuxru.json',
+    'fa-clipboard-list': 'https://cdn.lordicon.com/lyrrgrsl.json',
+    'fa-print': 'https://cdn.lordicon.com/lyrrgrsl.json',
+    'fa-file-excel': 'https://cdn.lordicon.com/lyrrgrsl.json',
+    'fa-user-graduate': 'https://cdn.lordicon.com/kthelypq.json',
+    'fa-chalkboard-user': 'https://cdn.lordicon.com/hrjifpbq.json',
+    'fa-users': 'https://cdn.lordicon.com/fdxqrdfe.json',
+    'fa-book-open': 'https://cdn.lordicon.com/depeqmsz.json',
+    'fa-circle-question': 'https://cdn.lordicon.com/axteoudt.json',
+    'fa-lightbulb': 'https://cdn.lordicon.com/jnzhohhs.json',
+    'fa-triangle-exclamation': 'https://cdn.lordicon.com/tdrtiskw.json'
+  },
+  loadScript() {
+    if (document.querySelector('script[src*="lordicon.com/lordicon.js"]')) return;
+    const s = document.createElement('script');
+    s.src = 'https://cdn.lordicon.com/lordicon.js';
+    s.async = true;
+    document.head.appendChild(s);
+  },
+  getNavColors(isActive) {
+    const isLight = (window.THEME && window.THEME.getTheme() === 'light');
+    if (isLight) return isActive ? 'primary:#0b3d7a,secondary:#1366cb' : 'primary:#1e293b,secondary:#1366cb';
+    return isActive ? 'primary:#ffffff,secondary:#38bdf8' : 'primary:#e2e8f0,secondary:#60a5fa';
+  },
+  getInlineColors(el) {
+    const isLight = (window.THEME && window.THEME.getTheme() === 'light');
+    if (el.closest('.btn-primary, .btn-success, .btn-danger, .btn-warning, .stat-card, .quick-action-btn, .welcome-banner, .auth-mode-btn.active')) return 'primary:#ffffff,secondary:#bae6fd';
+    return isLight ? 'primary:#0b3d7a,secondary:#1366cb' : 'primary:#e2e8f0,secondary:#38bdf8';
+  },
+  upgradeIcons(root = document) {
+    this.loadScript();
+    const resolveUrl = (src) => { if (!src) return null; return this.MAP[src.split('/').pop().split('?')[0]] || null; };
+    root.querySelectorAll('img.logo-svg').forEach(img => {
+      const li = document.createElement('lord-icon');
+      li.setAttribute('src', 'https://cdn.lordicon.com/abfverha.json');
+      li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.sidebar-logo'); li.setAttribute('stroke', 'bold');
+      li.setAttribute('colors', 'primary:#ffffff,secondary:#ffffff');
+      li.className = 'logo-svg logo-lordicon';
+      li.style.cssText = 'width:24px;height:24px;display:block;position:relative;z-index:1;';
+      img.replaceWith(li);
+    });
+    root.querySelectorAll('img.nav-svg-icon').forEach(img => {
+      const url = resolveUrl(img.getAttribute('src')); if (!url) return;
+      const isActive = !!img.closest('.nav-item')?.classList.contains('active');
+      const li = document.createElement('lord-icon');
+      li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.nav-item');
+      li.setAttribute('stroke', 'bold'); li.setAttribute('colors', this.getNavColors(isActive));
+      li.className = 'nav-svg-icon nav-lordicon';
+      li.style.cssText = 'width:20px;height:20px;display:block;flex-shrink:0;';
+      img.replaceWith(li);
+    });
+    root.querySelectorAll('img.stat-svg-icon').forEach(img => {
+      const url = resolveUrl(img.getAttribute('src')); if (!url) return;
+      const li = document.createElement('lord-icon');
+      li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.stat-card');
+      li.setAttribute('stroke', 'bold'); li.setAttribute('colors', 'primary:#ffffff,secondary:#e0f2fe');
+      li.className = 'stat-svg-icon stat-lordicon';
+      li.style.cssText = 'width:64px;height:64px;display:block;';
+      img.replaceWith(li);
+    });
+    root.querySelectorAll('img.qa-svg').forEach(img => {
+      const url = resolveUrl(img.getAttribute('src')); if (!url) return;
+      const li = document.createElement('lord-icon');
+      li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.quick-action-btn');
+      li.setAttribute('stroke', 'bold'); li.setAttribute('colors', 'primary:#ffffff,secondary:#e0f2fe');
+      li.className = 'qa-svg qa-lordicon';
+      li.style.cssText = 'width:20px;height:20px;display:block;flex-shrink:0;';
+      img.replaceWith(li);
+    });
+    root.querySelectorAll('.btn > i[class*="fa-"], .card > div > i[class*="fa-"], .sched-filter-label > i[class*="fa-"], .page-title > i[class*="fa-"]').forEach(icon => {
+      if (icon.closest('#officialPrintDoc, .print-doc-header, .input-wrap, .table-search, .select-wrapper, .theme-toggle-btn, .data-table')) return;
+      if (icon.classList.contains('fa-spin') || icon.classList.contains('fa-chevron-down') || icon.classList.contains('fa-times')) return;
+      let matchedUrl = null;
+      for (const cls of icon.classList) { if (this.FA_MAP[cls]) { matchedUrl = this.FA_MAP[cls]; break; } }
+      if (!matchedUrl) return;
+      const li = document.createElement('lord-icon');
+      li.setAttribute('src', matchedUrl); li.setAttribute('trigger', 'hover');
+      const hp = icon.closest('button, a, .card');
+      if (hp) li.setAttribute('target', hp.tagName === 'BUTTON' ? 'button' : (hp.tagName === 'A' ? 'a' : '.card'));
+      li.setAttribute('colors', this.getInlineColors(icon));
+      li.className = 'inline-lordicon';
+      const px = Math.max(15, Math.min(24, Math.round(parseFloat(window.getComputedStyle(icon).fontSize) || 14)));
+      li.style.cssText = `width:${px}px;height:${px}px;display:inline-block;vertical-align:middle;flex-shrink:0;`;
+      if (icon.style.marginRight) li.style.marginRight = icon.style.marginRight;
+      if (icon.style.marginLeft) li.style.marginLeft = icon.style.marginLeft;
+      icon.replaceWith(li);
+    });
+  },
+  observeDynamic() {
+    if (this._observed || !('MutationObserver' in window)) return;
+    this._observed = true; let timer = null;
+    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => this.upgradeIcons(document), 60); }).observe(document.body, { childList: true, subtree: true });
+  },
+  syncColors() {
+    document.querySelectorAll('lord-icon.nav-lordicon').forEach(li => li.setAttribute('colors', this.getNavColors(!!li.closest('.nav-item')?.classList.contains('active'))));
+    document.querySelectorAll('lord-icon.inline-lordicon').forEach(li => li.setAttribute('colors', this.getInlineColors(li)));
+  }
+};
+window.LORDICON_UI = LORDICON_UI;
+
+// ── Skeleton Loading Helper (Partial Content + 600ms Min Delay) ──
+const SKELETON_UI = {
+  async minDelay(promise, ms = 600) { const [res] = await Promise.all([promise, new Promise(r => setTimeout(r, ms))]); return res; },
+  mediaRowHtml() { return '<div class="skeleton-media-row"><div class="skeleton-thumb"></div><div class="skeleton-lines"><div class="skeleton-line lg" style="height:11px;"></div><div class="skeleton-line sm" style="height:9px;"></div></div></div>'; },
+  renderListSkeleton(id, rows = 4) { const el = document.getElementById(id); if (el) el.innerHTML = '<div class="skeleton-media-list">' + Array.from({ length: rows }, () => this.mediaRowHtml()).join('') + '</div>'; },
+  renderTableSkeleton(id, cols = 6, rows = 4) { const tb = document.getElementById(id); if (tb) tb.innerHTML = Array.from({ length: rows }, () => '<tr><td colspan="' + cols + '" class="skeleton-table-cell">' + this.mediaRowHtml() + '</td></tr>').join(''); }
+};
+window.SKELETON_UI = SKELETON_UI;
+
+// ── Page Transition Loading Screen (Crisp Open Book Lordicon, 950ms) ──
+const PAGE_TRANSITION = {
+  _el: null, _navigating: false,
+  getIconColors() { return (window.THEME && window.THEME.getTheme() === 'light') ? 'primary:#0b3d7a,secondary:#1366cb' : 'primary:#ffffff,secondary:#38bdf8'; },
+  ensure() {
+    if (this._el && document.body.contains(this._el)) return this._el;
+    const el = document.createElement('div');
+    el.id = 'pageTransitionOverlay'; el.className = 'page-transition-overlay';
+    el.innerHTML = '<div class="page-transition-loader"><div class="page-transition-icon-wrap"><lord-icon id="pageTransitionLordicon" src="https://cdn.lordicon.com/zyzoecaw.json" trigger="loop" stroke="bold" colors="' + this.getIconColors() + '" style="width:88px;height:88px;display:block;"></lord-icon></div><div class="page-transition-sub" id="pageTransitionSub">กำลังเตรียมหน้าเว็บ...</div></div>';
+    document.body.appendChild(el); this._el = el; return el;
+  },
+  show(label = '') {
+    const el = this.ensure();
+    const icon = el.querySelector('#pageTransitionLordicon'); if (icon) icon.setAttribute('colors', this.getIconColors());
+    const sub = el.querySelector('#pageTransitionSub'); if (sub) sub.textContent = label ? 'กำลังเปิดหน้า ' + label + '...' : 'กำลังเตรียมหน้าเว็บ...';
+    el.classList.add('is-active');
+  },
+  hide() { this._navigating = false; if (this._el) this._el.classList.remove('is-active'); },
+  init() {
+    this.ensure();
+    window.addEventListener('pageshow', () => this.hide());
+    window.addEventListener('beforeunload', () => { if (!this._navigating) this.show(); });
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target.closest('a[href]'); if (!link || link.hasAttribute('download')) return;
+      const t = (link.getAttribute('target') || '').toLowerCase(); if (t && t !== '_self') return;
+      const raw = link.getAttribute('href') || '';
+      if (!raw || raw.startsWith('#') || raw.startsWith('javascript:') || raw.startsWith('mailto:') || raw.startsWith('tel:')) return;
+      let dest; try { dest = new URL(link.href, window.location.href); } catch { return; }
+      if (dest.origin !== window.location.origin) return;
+      if (dest.pathname === window.location.pathname && dest.search === window.location.search) return;
+      e.preventDefault(); if (this._navigating) return; this._navigating = true;
+      this.show((link.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 36));
+      setTimeout(() => { window.location.href = dest.href; }, 950);
+    });
+  }
+};
+window.PAGE_TRANSITION = PAGE_TRANSITION;
+
+// ── Interactive Micro-Interactions ──
+const INTERACTIVE_UI = {
+  init() {
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('.btn-primary, .quick-action-btn, .stat-card, .auth-mode-btn');
+      if (!target || target.disabled) return;
+      const rect = target.getBoundingClientRect(), ripple = document.createElement('span');
+      ripple.className = 'ui-ripple';
+      const size = Math.max(rect.width, rect.height);
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+      ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+      target.appendChild(ripple); setTimeout(() => ripple.remove(), 600);
+    });
+    const header = document.querySelector('.top-header');
+    if (header) window.addEventListener('scroll', () => header.classList.toggle('is-scrolled', window.scrollY > 8), { passive: true });
+    document.querySelectorAll('.stat-card, .quick-action-btn').forEach((el, idx) => { el.style.animationDelay = Math.min(idx * 45, 360) + 'ms'; el.classList.add('ui-stagger-in'); });
+  }
+};
+
 // Mount header widgets on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
   THEME.applyTheme();
   AUTH.mountHeaderWidgets();
   AUTH.mountLoginModal();
+  PAGE_TRANSITION.init();
+  LORDICON_UI.upgradeIcons();
+  LORDICON_UI.observeDynamic();
+  INTERACTIVE_UI.init();
 });

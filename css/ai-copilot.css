@@ -13,7 +13,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  background: #2563eb;
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 9999px;
@@ -21,14 +21,14 @@
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.4), 0 0 15px rgba(168, 85, 247, 0.3);
+  box-shadow: 0 8px 32px rgba(37, 99, 235, 0.4), 0 0 15px rgba(56, 189, 248, 0.3);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
 }
 
 .ai-copilot-trigger:hover {
   transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 12px 40px rgba(99, 102, 241, 0.55), 0 0 25px rgba(236, 72, 153, 0.4);
+  box-shadow: 0 12px 40px rgba(37, 99, 235, 0.55), 0 0 25px rgba(236, 72, 153, 0.4);
 }
 
 .ai-copilot-trigger .trigger-icon {
@@ -80,7 +80,7 @@
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(37, 99, 235, 0.15);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -97,7 +97,7 @@
 /* ── Panel Header ── */
 .ai-copilot-header {
   padding: 14px 18px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.15));
+  background: rgba(37, 99, 235, 0.25);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
@@ -114,13 +114,13 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1, #a855f7);
+  background: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
   color: #ffffff;
-  box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 0 15px rgba(37, 99, 235, 0.4);
 }
 
 .ai-copilot-title-wrap .title {
@@ -227,12 +227,12 @@
 }
 
 .copilot-msg.assistant .copilot-msg-avatar {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: #2563eb;
   color: #fff;
 }
 
 .copilot-msg.user .copilot-msg-avatar {
-  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  background: #0ea5e9;
   color: #fff;
 }
 
@@ -247,8 +247,8 @@
 }
 
 .copilot-msg.user .copilot-msg-content {
-  background: linear-gradient(135deg, #4f46e5, #6366f1);
-  border-color: rgba(99, 102, 241, 0.4);
+  background: #1366cb;
+  border-color: rgba(37, 99, 235, 0.4);
   color: #ffffff;
   border-bottom-right-radius: 4px;
 }
@@ -314,7 +314,7 @@
 }
 
 .copilot-speak-btn.speaking {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(244, 63, 94, 0.2));
+  background: rgba(239, 68, 68, 0.2);
   border-color: rgba(239, 68, 68, 0.5);
   color: #f87171;
   animation: pulse-speak 1.5s infinite;
@@ -333,7 +333,7 @@
 .copilot-action-card {
   margin-top: 10px;
   background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(37, 99, 235, 0.3);
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -352,7 +352,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: #2563eb;
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
@@ -393,8 +393,8 @@
 .copilot-chip {
   flex-shrink: 0;
   padding: 5px 10px;
-  background: rgba(99, 102, 241, 0.12);
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(37, 99, 235, 0.25);
   border-radius: 9999px;
   color: #c7d2fe;
   font-size: 11px;
@@ -404,8 +404,8 @@
 }
 
 .copilot-chip:hover {
-  background: rgba(99, 102, 241, 0.3);
-  border-color: #818cf8;
+  background: rgba(37, 99, 235, 0.3);
+  border-color: #60a5fa;
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -429,8 +429,8 @@
 }
 
 .ai-copilot-input-form:focus-within {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
 }
 
 .ai-copilot-input {
@@ -464,14 +464,14 @@
 }
 
 .ai-copilot-mic-btn:hover {
-  background: rgba(99, 102, 241, 0.2);
-  border-color: rgba(99, 102, 241, 0.4);
+  background: rgba(37, 99, 235, 0.2);
+  border-color: rgba(37, 99, 235, 0.4);
   color: #a5b4fc;
   transform: scale(1.05);
 }
 
 .ai-copilot-mic-btn.listening {
-  background: linear-gradient(135deg, #ef4444, #f43f5e);
+  background: #ef4444;
   border-color: #ef4444;
   color: #ffffff;
   animation: pulse-mic 1s infinite alternate;
@@ -492,7 +492,7 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #6366f1, #a855f7);
+  background: #2563eb;
   border: none;
   color: #ffffff;
   display: flex;
@@ -576,11 +576,11 @@
 [data-theme="light"] .ai-copilot-panel {
   background: rgba(255, 255, 255, 0.98) !important;
   border: 1px solid #cbd5e1 !important;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12), 0 0 30px rgba(99, 102, 241, 0.1) !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12), 0 0 30px rgba(37, 99, 235, 0.1) !important;
 }
 
 [data-theme="light"] .ai-copilot-header {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.08)) !important;
+  background: rgba(37, 99, 235, 0.1) !important;
   border-bottom: 1px solid #e2e8f0 !important;
 }
 
@@ -642,7 +642,7 @@
 
 [data-theme="light"] .copilot-audio-btn:hover {
   background: #eef2ff !important;
-  color: #4f46e5 !important;
+  color: #1366cb !important;
 }
 
 [data-theme="light"] .ai-copilot-footer {
@@ -657,8 +657,8 @@
 
 [data-theme="light"] .ai-copilot-input-form:focus-within {
   background: #ffffff !important;
-  border-color: #4f46e5 !important;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
+  border-color: #1366cb !important;
+  box-shadow: 0 0 0 3px rgba(19, 102, 203, 0.12) !important;
 }
 
 [data-theme="light"] .ai-copilot-input,
@@ -689,7 +689,7 @@
 [data-theme="light"] .ai-chip:hover,
 [data-theme="light"] .copilot-chip:hover {
   background: #eef2ff !important;
-  border-color: #818cf8 !important;
+  border-color: #60a5fa !important;
   color: #3730a3 !important;
 }
 
@@ -849,12 +849,7 @@
 .copilot-skeleton-line {
   height: 9px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(148, 163, 184, 0.16) 25%,
-    rgba(148, 163, 184, 0.34) 50%,
-    rgba(148, 163, 184, 0.16) 75%
-  );
+  background: rgba(148, 163, 184, 0.16);
   background-size: 200% 100%;
   animation: skeletonShimmer 1.3s ease-in-out infinite;
   margin-bottom: 6px;
@@ -869,7 +864,7 @@
 }
 
 [data-theme="light"] .copilot-skeleton-line {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%) !important;
+  background: #e2e8f0 !important;
   background-size: 200% 100% !important;
 }
 
@@ -938,8 +933,8 @@
 }
 
 .copilot-mini-sched .mini-slot-cell {
-  background: rgba(99, 102, 241, 0.25);
-  border-color: rgba(129, 140, 248, 0.4);
+  background: rgba(37, 99, 235, 0.25);
+  border-color: rgba(96, 165, 250, 0.4);
   line-height: 1.15;
 }
 
@@ -971,13 +966,7 @@
 }
 
 .copilot-mini-sched .mini-blocked-cell {
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(245, 158, 11, 0.18),
-    rgba(245, 158, 11, 0.18) 3px,
-    rgba(239, 68, 68, 0.14) 3px,
-    rgba(239, 68, 68, 0.14) 6px
-  );
+  background: repeating-rgba(245, 158, 11, 0.18);
   color: #fbbf24;
   font-weight: 800;
   font-size: 8.5px;
@@ -1004,7 +993,7 @@
 
 [data-theme="light"] .copilot-mini-sched .mini-slot-cell {
   background: #e0e7ff !important;
-  border-color: #818cf8 !important;
+  border-color: #60a5fa !important;
 }
 
 [data-theme="light"] .copilot-mini-sched .ms-code {
@@ -1085,4 +1074,84 @@
 
 [data-theme="light"] .copilot-whatif-stats {
   color: #475569 !important;
+}
+
+
+/* ── Polished Solid Borderless Overrides ── */
+.ai-copilot-trigger {
+  background: #1366cb;
+  border: none;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(11, 61, 122, 0.38);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+}
+.ai-copilot-trigger::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 55%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.22);
+  transform: skewX(-22deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.ai-copilot-trigger:hover::after { left: 160%; }
+.ai-copilot-trigger:hover {
+  background: #0b4da2;
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 16px 36px rgba(11, 61, 122, 0.48);
+}
+.ai-copilot-trigger:active { transform: translateY(-1px) scale(0.98); }
+.ai-copilot-trigger .trigger-icon {
+  background: rgba(255, 255, 255, 0.18);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pulse-glow 2.4s infinite ease-in-out;
+}
+.ai-copilot-trigger:hover .trigger-icon {
+  transform: scale(1.15) rotate(-8deg);
+  animation: none;
+}
+
+.ai-copilot-panel {
+  width: 440px;
+  height: 640px;
+  max-height: calc(100vh - 96px);
+  background: rgba(12, 21, 40, 0.96);
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+.ai-copilot-header {
+  padding: 12px 16px;
+  background: rgba(19, 102, 203, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.copilot-msg { max-width: 92%; }
+.copilot-msg-content code { word-break: break-word; }
+.copilot-chips-wrap {
+  padding: 8px 12px;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.16);
+}
+[data-theme="light"] .ai-copilot-usage-bar {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e8eef7 !important;
+  padding: 6px 14px !important;
+}
+[data-theme="light"] .ai-copilot-body {
+  background: #f4f7fb !important;
+}
+[data-theme="light"] .copilot-msg.assistant .copilot-msg-content {
+  background: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(11, 61, 122, 0.06) !important;
+  color: #1e293b !important;
+}
+[data-theme="light"] .copilot-chips-wrap {
+  background: #ffffff !important;
+  border-top: 1px solid #e8eef7 !important;
 }

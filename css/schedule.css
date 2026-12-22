@@ -102,7 +102,7 @@
 }
 
 .sched-filter-label i {
-  color: #6366f1;
+  color: #2563eb;
   font-size: 11px;
 }
 
@@ -127,8 +127,8 @@
 }
 
 .sched-select-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
 }
 
 .sched-top-right {
@@ -190,16 +190,16 @@
 
 /* + เพิ่มรายวิชา */
 .btn-sched-add {
-  background: rgba(99, 102, 241, 0.12);
-  border: 1.5px solid rgba(99, 102, 241, 0.35);
+  background: rgba(37, 99, 235, 0.12);
+  border: 1.5px solid rgba(37, 99, 235, 0.35);
   color: #c7d2fe;
 }
 
 .btn-sched-add:hover {
-  background: rgba(99, 102, 241, 0.22);
-  border-color: #818cf8;
+  background: rgba(37, 99, 235, 0.22);
+  border-color: #60a5fa;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
 }
 
 /* Seed Stepper */
@@ -240,7 +240,7 @@
 
 /* จัดตารางอัตโนมัติ (AI) */
 .btn-sched-ai {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: #10b981;
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 3px 12px rgba(16, 185, 129, 0.28);
@@ -248,7 +248,7 @@
 }
 
 .btn-sched-ai:hover {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: #059669;
   box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
 }
 
@@ -268,14 +268,14 @@
 
 /* พิมพ์ตาราง */
 .btn-sched-print {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: #2563eb;
   color: #ffffff;
-  box-shadow: 0 3px 12px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.25);
 }
 
 .btn-sched-print:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+  background: #1366cb;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
 }
 
 /* ส่งออก Excel & ตารางรวม */
@@ -352,7 +352,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  background: #38bdf8;
   color: #fff;
   display: flex;
   align-items: center;
@@ -460,7 +460,7 @@
 }
 
 .icon-purple {
-  background: rgba(168, 85, 247, 0.15);
+  background: rgba(56, 189, 248, 0.15);
   color: #c084fc;
 }
 
@@ -549,7 +549,7 @@
 
 .ai-progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6366f1, #22d3ee, #10b981);
+  background: #2563eb;
   transition: width 0.35s ease;
   border-radius: 4px;
 }
@@ -760,7 +760,7 @@
 
 .empty-add-hint {
   opacity: 0;
-  color: #6366f1;
+  color: #2563eb;
   font-size: 12px;
   transition: opacity 0.15s ease;
 }
@@ -779,8 +779,8 @@
 }
 
 .timetable-grid tbody td.occupied-slot {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(34, 211, 238, 0.08));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(99, 102, 241, 0.25);
+  background: rgba(37, 99, 235, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(37, 99, 235, 0.25);
   transition: all 0.2s ease;
 }
 
@@ -789,22 +789,22 @@
 }
 
 .timetable-grid tbody td.occupied-slot:hover {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(34, 211, 238, 0.14));
-  box-shadow: inset 0 0 0 1.5px rgba(129, 140, 248, 0.55), 0 4px 14px rgba(99, 102, 241, 0.2);
+  background: rgba(37, 99, 235, 0.24);
+  box-shadow: inset 0 0 0 1.5px rgba(96, 165, 250, 0.55), 0 4px 14px rgba(37, 99, 235, 0.2);
 }
 
 .timetable-grid tbody td.occupied-slot.slot-is-dragging {
   opacity: 0.35 !important;
-  outline: 2px dashed #818cf8 !important;
+  outline: 2px dashed #60a5fa !important;
   outline-offset: -2px !important;
   transform: scale(0.98);
 }
 
 .timetable-grid tbody td.drag-over-cell {
-  background: rgba(99, 102, 241, 0.28) !important;
+  background: rgba(37, 99, 235, 0.28) !important;
   outline: 2px dashed #a5b4fc !important;
   outline-offset: -2px !important;
-  box-shadow: inset 0 0 12px rgba(99, 102, 241, 0.35);
+  box-shadow: inset 0 0 12px rgba(37, 99, 235, 0.35);
 }
 
 .slot-inner {
@@ -1050,8 +1050,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  background: linear-gradient(90deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.9) 100%);
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(37, 99, 235, 0.25);
   border-radius: 12px;
   padding: 10px 16px;
   margin-bottom: 20px;
@@ -1069,7 +1069,7 @@
 }
 
 .ai-suite-title i {
-  color: #818cf8;
+  color: #60a5fa;
   font-size: 16px;
 }
 
@@ -1096,14 +1096,14 @@
 }
 
 .btn-ai-arch {
-  background: rgba(99, 102, 241, 0.15);
-  border-color: rgba(99, 102, 241, 0.4);
+  background: rgba(37, 99, 235, 0.15);
+  border-color: rgba(37, 99, 235, 0.4);
   color: #c7d2fe;
 }
 
 .btn-ai-arch:hover {
-  background: rgba(99, 102, 241, 0.3);
-  border-color: #818cf8;
+  background: rgba(37, 99, 235, 0.3);
+  border-color: #60a5fa;
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -1135,15 +1135,15 @@
 }
 
 .btn-ai-pitch {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-  border-color: #6366f1;
+  background: #1366cb;
+  border-color: #2563eb;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
 }
 
 .btn-ai-pitch:hover {
-  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.5);
+  background: #0b3d7a;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.5);
   transform: translateY(-1px);
 }
 
@@ -1185,9 +1185,9 @@
 }
 
 .flow-step-node.active .flow-step-icon {
-  background: rgba(99, 102, 241, 0.2);
-  border-color: #6366f1;
-  color: #818cf8;
+  background: rgba(37, 99, 235, 0.2);
+  border-color: #2563eb;
+  color: #60a5fa;
 }
 
 .flow-step-node.success .flow-step-icon {
@@ -1227,7 +1227,7 @@
 
 .agent-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(99, 102, 241, 0.4);
+  border-color: rgba(37, 99, 235, 0.4);
 }
 
 .agent-card-header {
@@ -1252,8 +1252,8 @@
 }
 
 .agent-avatar.act {
-  background: rgba(99, 102, 241, 0.15);
-  color: #818cf8;
+  background: rgba(37, 99, 235, 0.15);
+  color: #60a5fa;
 }
 
 .agent-avatar.check {
@@ -1292,9 +1292,9 @@
 }
 
 .badge-act {
-  background: rgba(99, 102, 241, 0.15);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: rgba(37, 99, 235, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(37, 99, 235, 0.3);
 }
 
 .badge-check {
@@ -1467,9 +1467,9 @@
 
 .slide-badge {
   display: inline-block;
-  background: rgba(99, 102, 241, 0.2);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: rgba(37, 99, 235, 0.2);
+  color: #60a5fa;
+  border: 1px solid rgba(37, 99, 235, 0.3);
   font-size: 11px;
   font-weight: 700;
   padding: 3px 10px;
@@ -1929,13 +1929,13 @@
    IMPORT / TEMPLATE BUTTONS
 ════════════════════════════════════════════════════════════════ */
 .btn-sched-import {
-  background: linear-gradient(135deg, #059669, #10b981) !important;
+  background: #059669 !important;
   color: #fff !important;
   border: none !important;
 }
 
 .btn-sched-import:hover {
-  background: linear-gradient(135deg, #047857, #059669) !important;
+  background: #047857 !important;
   box-shadow: 0 4px 16px rgba(16, 185, 129, .35) !important;
   transform: translateY(-1px);
 }
@@ -2284,32 +2284,32 @@
 }
 
 [data-theme="light"] .empty-add-hint {
-  color: #4f46e5 !important;
+  color: #1366cb !important;
 }
 
 /* Occupied Slot */
 [data-theme="light"] .timetable-grid tbody td.occupied-slot {
-  background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%) !important;
+  background: #eff6ff !important;
   border-color: #bfdbfe !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px #c7d2fe !important;
   transition: all 0.2s ease !important;
 }
 
 [data-theme="light"] .timetable-grid tbody td.occupied-slot:hover {
-  background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%) !important;
-  border-color: #6366f1 !important;
-  box-shadow: inset 0 0 0 1.5px #4f46e5, 0 4px 12px rgba(79, 70, 229, 0.12) !important;
+  background: #dbeafe !important;
+  border-color: #2563eb !important;
+  box-shadow: inset 0 0 0 1.5px #1366cb, 0 4px 12px rgba(19, 102, 203, 0.12) !important;
 }
 
 [data-theme="light"] .timetable-grid tbody td.occupied-slot.slot-is-dragging {
   opacity: 0.45 !important;
-  outline: 2px dashed #4f46e5 !important;
+  outline: 2px dashed #1366cb !important;
 }
 
 [data-theme="light"] .timetable-grid tbody td.drag-over-cell {
   background: #e0e7ff !important;
-  outline: 2px dashed #6366f1 !important;
-  box-shadow: inset 0 0 12px rgba(99, 102, 241, 0.2) !important;
+  outline: 2px dashed #2563eb !important;
+  box-shadow: inset 0 0 12px rgba(37, 99, 235, 0.2) !important;
 }
 
 /* Slot Inner Typography */
@@ -2429,7 +2429,7 @@
 }
 
 [data-theme="light"] .sched-filter-label i {
-  color: #4f46e5 !important;
+  color: #1366cb !important;
 }
 
 [data-theme="light"] .sched-select-input {
@@ -2446,14 +2446,14 @@
 
 [data-theme="light"] .sched-select-input:focus {
   background: #ffffff !important;
-  border-color: #4f46e5 !important;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
+  border-color: #1366cb !important;
+  box-shadow: 0 0 0 3px rgba(19, 102, 203, 0.12) !important;
 }
 
 [data-theme="light"] .btn-sched-add {
   background: #eef2ff !important;
   border: 1.5px solid #c7d2fe !important;
-  color: #4338ca !important;
+  color: #0b3d7a !important;
   font-weight: 700 !important;
 }
 
@@ -2461,7 +2461,7 @@
   background: #e0e7ff !important;
   border-color: #a5b4fc !important;
   color: #3730a3 !important;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.18) !important;
+  box-shadow: 0 4px 14px rgba(19, 102, 203, 0.18) !important;
 }
 
 /* Seed Input Wrapper */
@@ -2561,8 +2561,8 @@
 [data-theme="light"] #lockedScopeBadge {
   background: #eef2ff !important;
   border: 1.5px solid #c7d2fe !important;
-  color: #4338ca !important;
-  box-shadow: 0 1px 3px rgba(79, 70, 229, 0.08) !important;
+  color: #0b3d7a !important;
+  box-shadow: 0 1px 3px rgba(19, 102, 203, 0.08) !important;
 }
 
 /* Student Profile Banner */
@@ -2602,7 +2602,7 @@
 
 [data-theme="light"] .sched-empty-icon {
   background: #f1f5f9 !important;
-  color: #4f46e5 !important;
+  color: #1366cb !important;
 }
 
 /* Master Schedule Modal Table */
@@ -2631,7 +2631,7 @@
 
 [data-theme="light"] .master-filter-chip.active {
   background: #eef2ff !important;
-  color: #4f46e5 !important;
+  color: #1366cb !important;
   border-color: #c7d2fe !important;
 }
 
@@ -2752,12 +2752,12 @@
   box-sizing: border-box;
 }
 .modal-opt-btn.indigo {
-  background: rgba(99, 102, 241, 0.12);
-  border: 1.5px solid rgba(99, 102, 241, 0.35);
+  background: rgba(37, 99, 235, 0.12);
+  border: 1.5px solid rgba(37, 99, 235, 0.35);
 }
 .modal-opt-btn.indigo:hover {
-  background: rgba(99, 102, 241, 0.2);
-  border-color: rgba(99, 102, 241, 0.55);
+  background: rgba(37, 99, 235, 0.2);
+  border-color: rgba(37, 99, 235, 0.55);
 }
 .modal-opt-btn.indigo .modal-opt-title {
   font-weight: 700;
@@ -2770,7 +2770,7 @@
   margin-top: 2px;
 }
 .modal-opt-btn.indigo i {
-  color: #818cf8;
+  color: #60a5fa;
 }
 
 .modal-opt-btn.green {
@@ -2872,12 +2872,12 @@
 [data-theme="light"] .modal-opt-btn.indigo {
   background: #eef2ff !important;
   border: 1.5px solid #a5b4fc !important;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.08) !important;
+  box-shadow: 0 2px 8px rgba(19, 102, 203, 0.08) !important;
 }
 [data-theme="light"] .modal-opt-btn.indigo:hover {
   background: #e0e7ff !important;
-  border-color: #6366f1 !important;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.16) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 4px 14px rgba(19, 102, 203, 0.16) !important;
 }
 [data-theme="light"] .modal-opt-btn.indigo .modal-opt-title {
   color: #1e1b4b !important;
@@ -2885,11 +2885,11 @@
   font-size: 14px !important;
 }
 [data-theme="light"] .modal-opt-btn.indigo .modal-opt-desc {
-  color: #4338ca !important;
+  color: #0b3d7a !important;
   font-weight: 600 !important;
 }
 [data-theme="light"] .modal-opt-btn.indigo i {
-  color: #4f46e5 !important;
+  color: #1366cb !important;
 }
 
 [data-theme="light"] .modal-opt-btn.green {

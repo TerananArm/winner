@@ -21,20 +21,18 @@ const TEACHERS = (() => {
     const container = document.getElementById('unavail-grid-container');
     if (!container) return;
 
-    let html = `<table style="width:100%;border-collapse:collapse;">
+    let html = `<table class="unavail-table">
       <thead>
-        <tr style="background:rgba(255,255,255,0.03);">
+        <tr>
           <th style="padding:8px 12px;text-align:left;font-size:11px;color:var(--text-muted);
-              font-weight:600;border-bottom:1px solid var(--border);min-width:88px;">
+              font-weight:600;min-width:88px;">
             วัน \\ คาบ
           </th>`;
 
     PERIODS.forEach(p => {
       const isLunch = p === 5;
       html += `<th title="${P_TIMES[p]}–${P_TIMES[Math.min(p + 1, 10)]}"
-        style="padding:7px 2px;text-align:center;font-size:10px;color:var(--text-muted);
-          font-weight:600;border-bottom:1px solid var(--border);cursor:default;
-          ${isLunch ? 'background:rgba(251,191,36,0.07);' : ''}">
+        class="${isLunch ? 'unavail-lunch-head' : ''}" style="padding:7px 2px;text-align:center;font-size:10px;color:var(--text-muted);font-weight:600;cursor:default;">
         <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">${p}</div>
         <div style="font-size:9px;opacity:0.55;">${P_TIMES[p]}</div>
       </th>`;
@@ -52,26 +50,13 @@ const TEACHERS = (() => {
 
       PERIODS.forEach(p => {
         const isLunch = p === 5;
-        html += `<td style="padding:3px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);
-            ${isLunch ? 'background:rgba(251,191,36,0.03);' : ''}">
-          <div id="slot-${day}-${p}"
-            onclick="TEACHERS.toggleSlot('${day}',${p})"
-            title="${day} คาบ ${p} (${P_TIMES[p]}–${P_TIMES[Math.min(p + 1, 10)]})"
-            style="width:30px;height:26px;border-radius:5px;border:1px solid var(--border);cursor:pointer;
-              transition:background 0.12s,border-color 0.12s;margin:0 auto;display:flex;
-              align-items:center;justify-content:center;font-size:9px;
-              background:rgba(255,255,255,0.04);user-select:none;"></div>
+        html += `<td class="${isLunch ? 'unavail-lunch-cell' : ''}" style="padding:4px 2px;text-align:center;">
+          <div id="slot-${day}-${p}" class="unavail-slot" onclick="TEACHERS.toggleSlot('${day}',${p})" title="${day} คาบ ${p} (${P_TIMES[p]}–${P_TIMES[Math.min(p + 1, 10)]})"></div>
         </td>`;
       });
 
       html += `<td style="padding:3px 4px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);">
-        <button type="button" onclick="TEACHERS.selectDay('${day}')"
-          title="เลือก/ยกเลิกทั้งวัน${day}"
-          style="width:30px;height:26px;border-radius:5px;border:1px solid var(--border);cursor:pointer;
-            background:rgba(255,255,255,0.04);color:var(--text-muted);font-size:11px;
-            transition:background 0.12s;"
-          onmouseover="this.style.background='rgba(239,68,68,0.14)'"
-          onmouseout="this.style.background='rgba(255,255,255,0.04)'">✕</button>
+        <button type="button" class="unavail-day-btn" onclick="TEACHERS.selectDay('${day}')" title="เลือก/ยกเลิกทั้งวัน${day}"><i class="fas fa-times"></i></button>
       </td></tr>`;
     });
 
@@ -90,13 +75,11 @@ const TEACHERS = (() => {
     const el = document.getElementById(`slot-${day}-${period}`);
     if (!el) return;
     if (_unavailSlots.has(`${day}-${period}`)) {
-      el.style.background    = 'rgba(239,68,68,0.18)';
-      el.style.borderColor   = 'rgba(239,68,68,0.6)';
-      el.innerHTML           = '<i class="fas fa-xmark" style="color:#f87171;font-size:9px;"></i>';
+      el.classList.add('is-unavail');
+      el.innerHTML = '<i class="fas fa-xmark" style="font-size:9px;"></i>';
     } else {
-      el.style.background    = 'rgba(255,255,255,0.04)';
-      el.style.borderColor   = 'var(--border)';
-      el.innerHTML           = '';
+      el.classList.remove('is-unavail');
+      el.innerHTML = '';
     }
   }
 
@@ -173,8 +156,10 @@ const TEACHERS = (() => {
 
   // ── Load All ───────────────────────────────────────────────
   async function loadAll() {
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('teachers-tbody', 7, 4);
     try {
-      const { data, error } = await db.from(TABLES.TEACHERS).select('*').order('teacher_id');
+      const req = db.from(TABLES.TEACHERS).select('*').order('teacher_id');
+      const { data, error } = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(req, 600) : await req;
       if (error) throw error;
       _teachers = data || [];
       renderTable();
@@ -229,7 +214,7 @@ const TEACHERS = (() => {
       <td><span class="badge badge-gray" style="font-weight:700;">${t.teacher_id}</span></td>
       <td>
         <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--cyan));
+          <div style="width:28px;height:28px;border-radius:50%;background:var(--primary);
               display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;">
             ${(t.teacher_name || 'T').charAt(0)}
           </div>
@@ -240,14 +225,7 @@ const TEACHERS = (() => {
       <td><span style="font-weight:600;color:#38bdf8;">${t.max_hours || 20}</span> คาบ/สัปดาห์</td>
       <td>${formatUnavail(t.unavailable_time)}</td>
       <td style="text-align:center;">
-        <div style="display:inline-flex;gap:6px;">
-          <button class="btn btn-ghost btn-sm" onclick="TEACHERS.edit(${t.id})" title="แก้ไขข้อมูล">
-            <i class="fas fa-pen-to-square"></i>
-          </button>
-          <button class="btn btn-danger btn-sm" onclick="TEACHERS.openModal(${t.id})" title="ลบอาจารย์">
-            <i class="fas fa-trash"></i>
-          </button>
-        </div>
+        <div class="table-actions-group"><button class="action-btn action-btn-edit" onclick="TEACHERS.edit(${t.id})" title="แก้ไขข้อมูล"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" onclick="TEACHERS.openModal(${t.id})" title="ลบอาจารย์"><i class="fas fa-trash-can"></i></button></div>
       </td>
     </tr>`).join('');
   }

@@ -2,7 +2,9 @@
 const GROUPS = (() => {
   let _groups = []; let _deleteId = null;
   async function loadAll() {
-    const { data, error } = await db.from(TABLES.GROUPS).select('*').order('group_id');
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('groups-tbody', 6, 4);
+    const req = db.from(TABLES.GROUPS).select('*').order('group_id');
+    const { data, error } = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(req, 600) : await req;
     if (error) { showToast('error', 'โหลดล้มเหลว', error.message); return; }
     _groups = data || []; renderTable();
   }
@@ -35,7 +37,7 @@ const GROUPS = (() => {
       <td style="font-weight:600;">${g.group_name}</td>
       <td>${g.student_count || 0}</td>
       <td>${g.advisor || '-'}</td>
-      <td><button class="btn btn-danger btn-sm" onclick="GROUPS.openModal(${g.id})" title="ลบกลุ่มเรียน"><i class="fas fa-trash"></i></button></td>
+      <td style="text-align:center;"><div class="table-actions-group"><button class="action-btn action-btn-edit" onclick="GROUPS.edit(${g.id})" title="แก้ไขกลุ่มเรียน"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" onclick="GROUPS.openModal(${g.id})" title="ลบกลุ่มเรียน"><i class="fas fa-trash-can"></i></button></div></td>
     </tr>`).join('');
   }
   function clearForm() { document.getElementById('g-id').value=''; document.getElementById('g-name').value=''; document.getElementById('g-count').value=''; document.getElementById('g-advisor').value=''; }
@@ -171,6 +173,7 @@ const GROUPS = (() => {
     reader.readAsArrayBuffer(file);
   }
 
-  return { loadAll, loadAdvisors, save, clearForm, switchTab, filter, openModal, closeModal, confirmDelete, exportExcel, importExcel, downloadTemplate };
+  function edit(id) { const g = _groups.find(x => x.id === id); if (!g) return; document.getElementById('g-id').value = g.group_id || ''; document.getElementById('g-name').value = g.group_name || ''; document.getElementById('g-count').value = g.student_count || 0; document.getElementById('g-advisor').value = g.advisor || ''; switchTab('form'); document.getElementById('g-name')?.focus(); showToast('info', 'โหมดแก้ไขข้อมูล', `กำลังแก้ไขกลุ่มเรียน ${g.group_id}`); }
+  return { loadAll, loadAdvisors, save, edit, clearForm, switchTab, filter, openModal, closeModal, confirmDelete, exportExcel, importExcel, downloadTemplate };
 })();
 document.addEventListener('DOMContentLoaded', () => { GROUPS.loadAll(); GROUPS.loadAdvisors(); });

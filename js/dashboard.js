@@ -26,7 +26,7 @@ const DASH = (() => {
       const tbls = (typeof window !== 'undefined' && window.TABLES) ? window.TABLES : (typeof TABLES !== 'undefined' ? TABLES : {});
 
       if (client && tbls && tbls.ROOMS) {
-        const results = await Promise.allSettled([
+        const fetchAll = Promise.allSettled([
           client.from(tbls.ROOMS).select('id', { count: 'exact', head: true }),
           client.from(tbls.GROUPS).select('id', { count: 'exact', head: true }),
           client.from(tbls.SUBJECTS).select('id', { count: 'exact', head: true }),
@@ -36,6 +36,7 @@ const DASH = (() => {
           client.from(tbls.SCHEDULES).select('id', { count: 'exact', head: true }),
           client.from(tbls.STUDENTS).select('id', { count: 'exact', head: true })
         ]);
+        const results = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(fetchAll, 600) : await fetchAll;
 
         const getCount = (idx, fallbackKey) => {
           if (results[idx] && results[idx].status === 'fulfilled' && results[idx].value && results[idx].value.count !== null && results[idx].value.count !== undefined) {

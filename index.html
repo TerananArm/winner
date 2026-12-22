@@ -50,7 +50,7 @@
       <!-- Welcome Banner -->
       <div class="welcome-banner">
         <div class="welcome-text">
-          <div class="greeting">ยินดีต้อนรับสู่ EduSched AI ✨</div>
+          <div class="greeting">ยินดีต้อนรับสู่ EduSched AI <i class="fas fa-wand-magic-sparkles" style="margin-left:6px;font-size:20px;opacity:0.9;"></i></div>
           <div class="sub">ระบบจัดตารางสอนอัตโนมัติอัจฉริยะ · Constraint-Based AI Scheduling</div>
         </div>
         <img src="assets/illustrations/welcome-school.svg" alt="" class="welcome-illustration">
@@ -60,43 +60,43 @@
       <div class="stats-grid">
         <div class="stat-card" style="background:var(--card-teal);" onclick="location.href='rooms.html'">
           <div class="stat-card-icon"><img src="assets/icons/room.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-rooms">–</div>
+          <div class="stat-card-value" id="stat-rooms"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">ห้องเรียนทั้งหมด</div>
           <div class="stat-card-sub">(ห้อง)</div>
         </div>
         <div class="stat-card" style="background:var(--card-green);" onclick="location.href='groups.html'">
           <div class="stat-card-icon"><img src="assets/icons/group.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-groups">–</div>
+          <div class="stat-card-value" id="stat-groups"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">กลุ่มเรียนทั้งหมด</div>
           <div class="stat-card-sub">(กลุ่ม)</div>
         </div>
         <div class="stat-card" style="background:var(--card-gold);" onclick="location.href='subjects.html'">
           <div class="stat-card-icon"><img src="assets/icons/subject.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-subjects">–</div>
+          <div class="stat-card-value" id="stat-subjects"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">รายวิชาทั้งหมด</div>
           <div class="stat-card-sub">(วิชา)</div>
         </div>
         <div class="stat-card" style="background:var(--card-orange);" onclick="location.href='teaching-load.html'">
           <div class="stat-card-icon"><img src="assets/icons/teaching-load.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-loads">–</div>
+          <div class="stat-card-value" id="stat-loads"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">ภาระงานสอน</div>
           <div class="stat-card-sub">(คาบ)</div>
         </div>
         <div class="stat-card" style="background:var(--card-blue);" onclick="location.href='teachers.html'">
           <div class="stat-card-icon"><img src="assets/icons/teacher.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-teachers">–</div>
+          <div class="stat-card-value" id="stat-teachers"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">ครูผู้สอนทั้งหมด</div>
           <div class="stat-card-sub">(คน)</div>
         </div>
         <div class="stat-card" style="background:var(--card-emerald);" onclick="location.href='registration.html'">
           <div class="stat-card-icon"><img src="assets/icons/registration.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-regs">–</div>
+          <div class="stat-card-value" id="stat-regs"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">รายวิชาที่ลงทะเบียน</div>
           <div class="stat-card-sub">(วิชา)</div>
         </div>
         <div class="stat-card" style="background:var(--card-purple);" onclick="location.href='students.html'">
           <div class="stat-card-icon"><img src="assets/icons/student.svg" alt="" class="stat-svg-icon"></div>
-          <div class="stat-card-value" id="stat-students">–</div>
+          <div class="stat-card-value" id="stat-students"><span class="skeleton-stat-val"></span></div>
           <div class="stat-card-label">นักเรียนทั้งหมด</div>
           <div class="stat-card-sub">(คน)</div>
         </div>
@@ -122,16 +122,19 @@
             <a href="subjects.html" class="quick-action-btn qa-gold">
               <img src="assets/icons/subject.svg" alt="" class="qa-svg"><span>เพิ่มรายวิชา</span>
             </a>
-            <a href="teaching-load.html" class="quick-action-btn qa-purple">
+            <a href="teaching-load.html" class="quick-action-btn qa-orange">
               <img src="assets/icons/teaching-load.svg" alt="" class="qa-svg"><span>ภาระงานสอน</span>
             </a>
-            <a href="registration.html" class="quick-action-btn qa-orange">
+            <a href="registration.html" class="quick-action-btn qa-emerald">
               <img src="assets/icons/registration.svg" alt="" class="qa-svg"><span>ลงทะเบียน</span>
             </a>
-            <a href="students.html" class="quick-action-btn qa-purple" style="background:rgba(99,102,241,0.12);border-color:rgba(99,102,241,0.25);">
+            <a href="students.html" class="quick-action-btn qa-purple">
               <img src="assets/icons/student.svg" alt="" class="qa-svg"><span>จัดการนักเรียน</span>
             </a>
-            <a href="schedule.html" class="quick-action-btn qa-cyan" style="grid-column:span 2;">
+            <a href="help.html" class="quick-action-btn qa-slate">
+              <img src="assets/icons/help.svg" alt="" class="qa-svg"><span>คู่มือการใช้งาน</span>
+            </a>
+            <a href="schedule.html" class="quick-action-btn qa-cyan qa-full">
               <img src="assets/icons/schedule.svg" alt="" class="qa-svg"><span>จัดตารางสอนอัตโนมัติ</span>
             </a>
           </div>
@@ -143,7 +146,12 @@
             <i class="fas fa-chart-pie" style="color:var(--primary-light)"></i> สถานะระบบ
           </div>
           <div id="system-status-list">
-            <div class="page-loader" style="padding:30px;"><div class="spinner"></div></div>
+            <div class="skeleton-media-list">
+              <div class="skeleton-media-row"><div class="skeleton-thumb"></div><div class="skeleton-lines"><div class="skeleton-line lg" style="height:11px;"></div><div class="skeleton-line sm" style="height:9px;"></div></div></div>
+              <div class="skeleton-media-row"><div class="skeleton-thumb"></div><div class="skeleton-lines"><div class="skeleton-line md" style="height:11px;"></div><div class="skeleton-line sm" style="height:9px;"></div></div></div>
+              <div class="skeleton-media-row"><div class="skeleton-thumb"></div><div class="skeleton-lines"><div class="skeleton-line lg" style="height:11px;"></div><div class="skeleton-line sm" style="height:9px;"></div></div></div>
+              <div class="skeleton-media-row"><div class="skeleton-thumb"></div><div class="skeleton-lines"><div class="skeleton-line md" style="height:11px;"></div><div class="skeleton-line sm" style="height:9px;"></div></div></div>
+            </div>
           </div>
         </div>
       </div>

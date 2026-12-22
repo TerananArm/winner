@@ -9,12 +9,14 @@ const REG = (() => {
   let _deleteId = null;
 
   async function loadAll() {
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('reg-tbody', 6, 4);
     try {
-      const [regsRes, subjectsRes, groupsRes] = await Promise.all([
+      const req = Promise.all([
         db.from(TABLES.REGISTRATIONS).select('*').order('id', { ascending: false }),
         db.from(TABLES.SUBJECTS).select('*').order('subject_id'),
         db.from(TABLES.GROUPS).select('*').order('group_id')
       ]);
+      const [regsRes, subjectsRes, groupsRes] = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(req, 600) : await req;
 
       _registrations = regsRes.data || [];
       _subjects = subjectsRes.data || [];
@@ -113,11 +115,7 @@ const REG = (() => {
           <td style="font-weight:600;">${s ? s.subject_name : '-'}</td>
           <td><span class="badge badge-gray">${r.group_id}</span></td>
           <td>${g ? g.group_name : '-'}</td>
-          <td>
-            <button class="btn btn-danger btn-sm" onclick="REG.openDeleteModal(${r.id})" title="ลบรายการลงทะเบียน">
-              <i class="fas fa-trash"></i>
-            </button>
-          </td>
+          <td style="text-align:center;"><div class="table-actions-group"><button class="action-btn action-btn-edit" onclick="REG.edit(${r.id})" title="แก้ไขรายการลงทะเบียน"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" onclick="REG.openDeleteModal(${r.id})" title="ลบรายการลงทะเบียน"><i class="fas fa-trash-can"></i></button></div></td>
         </tr>
       `;
     }).join('');
@@ -289,9 +287,11 @@ const REG = (() => {
     }
   }
 
+  function edit(id) { const r = _registrations.find(x => x.id === id); if (!r) return; const sSelect = document.getElementById('reg-subject'); const gSelect = document.getElementById('reg-group1'); if (sSelect) sSelect.value = r.subject_id || ''; if (gSelect) gSelect.value = r.group_id || ''; switchTab('form'); gSelect?.focus(); showToast('info', 'โหมดแก้ไขข้อมูล', 'เลือกข้อมูลลงทะเบียนลงในฟอร์มแล้ว'); }
   return {
     loadAll,
     save,
+    edit,
     clearForm,
     renderTable,
     switchTab,

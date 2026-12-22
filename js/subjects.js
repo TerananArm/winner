@@ -2,7 +2,9 @@
 const SUBJECTS = (() => {
   let _subjects = []; let _deleteId = null;
   async function loadAll() {
-    const { data, error } = await db.from(TABLES.SUBJECTS).select('*').order('subject_id');
+    if (window.SKELETON_UI) window.SKELETON_UI.renderTableSkeleton('subjects-tbody', 8, 4);
+    const req = db.from(TABLES.SUBJECTS).select('*').order('subject_id');
+    const { data, error } = window.SKELETON_UI ? await window.SKELETON_UI.minDelay(req, 600) : await req;
     if (error) { showToast('error', 'โหลดล้มเหลว', error.message); return; }
     _subjects = data || []; renderTable();
   }
@@ -48,7 +50,7 @@ const SUBJECTS = (() => {
       <td>${s.theory||0}</td>
       <td>${s.practice||0}</td>
       <td><span class="badge badge-info">${s.credit||0}</span></td>
-      <td><button class="btn btn-danger btn-sm" onclick="SUBJECTS.openModal(${s.id})" title="ลบรายวิชา"><i class="fas fa-trash"></i></button></td>
+      <td style="text-align:center;"><div class="table-actions-group"><button class="action-btn action-btn-edit" onclick="SUBJECTS.edit(${s.id})" title="แก้ไขรายวิชา"><i class="fas fa-pen-to-square"></i></button><button class="action-btn action-btn-delete" onclick="SUBJECTS.openModal(${s.id})" title="ลบรายวิชา"><i class="fas fa-trash-can"></i></button></div></td>
     </tr>`}).join('');
   }
   function clearForm() { document.getElementById('s-id').value=''; document.getElementById('s-name').value=''; document.getElementById('s-theory').value=''; document.getElementById('s-practice').value=''; document.getElementById('s-credit').value=''; document.getElementById('s-dept').value=''; document.getElementById('subject-type-hint').innerHTML=''; }
@@ -194,6 +196,7 @@ const SUBJECTS = (() => {
     reader.readAsArrayBuffer(file);
   }
 
-  return { loadAll, save, clearForm, switchTab, filter, filterType, openModal, closeModal, confirmDelete, autoDetectType, calcCredit, exportExcel, importExcel, downloadTemplate };
+  function edit(id) { const s = _subjects.find(x => x.id === id); if (!s) return; document.getElementById('s-id').value = s.subject_id || ''; document.getElementById('s-name').value = s.subject_name || ''; document.getElementById('s-theory').value = s.theory ?? 0; document.getElementById('s-practice').value = s.practice ?? 0; document.getElementById('s-credit').value = s.credit ?? 0; autoDetectType(s.subject_id || ''); switchTab('form'); document.getElementById('s-name')?.focus(); showToast('info', 'โหมดแก้ไขข้อมูล', `กำลังแก้ไขรายวิชา ${s.subject_id}`); }
+  return { loadAll, save, edit, clearForm, switchTab, filter, filterType, openModal, closeModal, confirmDelete, autoDetectType, calcCredit, exportExcel, importExcel, downloadTemplate };
 })();
 document.addEventListener('DOMContentLoaded', () => SUBJECTS.loadAll());

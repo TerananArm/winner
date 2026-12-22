@@ -12,6 +12,7 @@
     rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link rel="stylesheet" href="css/main.css" />
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     .login-container {
@@ -34,7 +35,7 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: var(--r-xl);
       padding: 34px 30px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 0 50px rgba(99, 102, 241, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 0 50px rgba(37, 99, 235, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       animation: scaleIn 0.35s var(--ease);
       transition: all 0.25s ease;
       position: relative;
@@ -46,10 +47,10 @@
       inset: -1.5px;
       border-radius: calc(var(--r-xl) + 1.5px);
       padding: 1.5px;
-      background: linear-gradient(135deg, #6366f1, #22d3ee, #a855f7, #6366f1);
+      background: #2563eb;
       background-size: 250% 250%;
       animation: cardBorderGlow 6s ease infinite;
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask: #fff content-box, #fff;
       -webkit-mask-composite: xor;
       mask-composite: exclude;
       pointer-events: none;
@@ -63,11 +64,11 @@
     [data-theme="light"] .login-card {
       background: rgba(255, 255, 255, 0.94);
       border-color: rgba(15, 23, 42, 0.08);
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1), 0 0 40px rgba(79, 70, 229, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1), 0 0 40px rgba(19, 102, 203, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
     [data-theme="light"] .login-card::before {
-      background: linear-gradient(135deg, rgba(79, 70, 229, 0.28), rgba(14, 165, 233, 0.18), rgba(139, 92, 246, 0.22));
+      background: rgba(19, 102, 203, 0.28);
     }
 
     .login-brand {
@@ -82,13 +83,13 @@
       width: 58px;
       height: 58px;
       border-radius: 16px;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(34, 211, 238, 0.2));
-      border: 1px solid rgba(99, 102, 241, 0.35);
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid rgba(37, 99, 235, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 10px;
-      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.25);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.25);
     }
 
     /* Supabase Connection Status Pill */
@@ -191,7 +192,7 @@
     .auth-mode-btn.active {
       background: var(--primary);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
     }
 
     .reg-role-pills {
@@ -223,7 +224,7 @@
     }
 
     .reg-role-pill.active {
-      background: rgba(99, 102, 241, 0.16);
+      background: rgba(37, 99, 235, 0.16);
       border-color: var(--primary);
       color: var(--primary-light);
     }
@@ -259,8 +260,8 @@
     }
 
     .quick-fill-section {
-      background: rgba(99, 102, 241, 0.06);
-      border: 1px solid rgba(99, 102, 241, 0.18);
+      background: rgba(37, 99, 235, 0.06);
+      border: 1px solid rgba(37, 99, 235, 0.18);
       border-radius: 12px;
       padding: 10px 12px;
       margin-bottom: 16px;
@@ -307,7 +308,7 @@
       color: #ffffff;
       border-color: var(--primary);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
     }
 
     [data-theme="light"] .quick-chip {
@@ -372,8 +373,8 @@
     }
 
     .form-input-auth:focus {
-      border-color: #6366f1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
     }
 
     select.form-input-auth {
@@ -402,8 +403,8 @@
 
     [data-theme="light"] .form-input-auth:focus {
       background: #ffffff;
-      border-color: #4f46e5;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+      border-color: #1366cb;
+      box-shadow: 0 0 0 3px rgba(19, 102, 203, 0.12);
     }
 
     .input-flash {
@@ -412,7 +413,7 @@
 
     @keyframes flashBg {
       0% {
-        background: rgba(99, 102, 241, 0.3);
+        background: rgba(37, 99, 235, 0.3);
       }
 
       100% {
@@ -462,8 +463,8 @@
       margin-top: 20px;
       padding: 14px 16px;
       border-radius: 12px;
-      background: rgba(99, 102, 241, 0.05);
-      border: 1px solid rgba(99, 102, 241, 0.2);
+      background: rgba(37, 99, 235, 0.05);
+      border: 1px solid rgba(37, 99, 235, 0.2);
       font-size: 12px;
       color: var(--text-secondary);
       line-height: 1.5;
@@ -486,7 +487,7 @@
     }
 
     [data-theme="light"] .guide-title {
-      color: #4338ca;
+      color: #0b3d7a;
     }
 
     .guide-table {
@@ -525,7 +526,7 @@
 
     [data-theme="light"] .guide-code {
       background: #eef2ff;
-      color: #4338ca;
+      color: #0b3d7a;
       font-weight: 700;
     }
 
@@ -577,15 +578,40 @@
     .shake-card {
       animation: shake 0.4s ease;
     }
+  
+    .login-card { background: rgba(12, 22, 44, 0.90); border: none; border-radius: 24px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55); }
+    .login-card::before { display: none !important; }
+    .login-logo-icon { background: #1366cb; border: none; box-shadow: 0 10px 24px rgba(19, 102, 203, 0.30); }
+    .auth-mode-tabs { background: rgba(255, 255, 255, 0.06); border: none; }
+    .auth-mode-btn.active { background: #1366cb; color: #fff; }
+    .form-input-auth { background: rgba(255, 255, 255, 0.07); border: 1px solid transparent; border-radius: 12px; height: 44px; }
+    .quick-fill-section, .login-guide-card { border: none; }
+    [data-theme="light"] body { background: #1366cb; overflow-x: hidden; }
+    [data-theme="light"] .login-card { background: #ffffff; border: none; border-radius: 24px; box-shadow: 0 28px 70px rgba(7, 35, 82, 0.35), 0 8px 24px rgba(11, 61, 122, 0.18); }
+    [data-theme="light"] .auth-mode-tabs { background: #eef3fa; border: none; }
+    [data-theme="light"] .form-input-auth { background: #eef3fa; border-color: transparent; color: #0f172a; }
+    [data-theme="light"] .form-input-auth:focus { background: #ffffff; box-shadow: 0 0 0 3px rgba(19, 102, 203, 0.16); }
+    [data-theme="light"] .quick-fill-section, [data-theme="light"] .login-guide-card { background: #f0f5fc; border: none; }
+    .login-bg-shapes { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+    .login-sphere { position: absolute; border-radius: 50%; transition: transform 0.25s ease-out; animation: sphereFloat 9s ease-in-out infinite; }
+    .login-sphere-1 { width: 540px; height: 540px; bottom: -210px; left: -130px; background: rgba(11, 61, 122, 0.55); box-shadow: 0 20px 60px rgba(11, 61, 122, 0.35); }
+    .login-sphere-2 { width: 620px; height: 620px; top: -240px; left: -180px; background: rgba(56, 189, 248, 0.18); animation-delay: -3s; }
+    .login-sphere-3 { width: 340px; height: 340px; top: 12%; right: -110px; background: rgba(11, 61, 122, 0.38); animation-delay: -6s; }
+    .login-sphere-4 { width: 140px; height: 140px; bottom: 14%; right: 12%; background: rgba(147, 197, 253, 0.35); animation-delay: -1.5s; }
+    @keyframes sphereFloat { 0%, 100% { margin-top: 0; } 50% { margin-top: -16px; } }
+    h1 { background: none !important; -webkit-text-fill-color: currentColor !important; color: #1366cb; }
+    [data-theme="dark"] h1, :root:not([data-theme="light"]) h1 { color: #60a5fa; }
   </style>
 </head>
 
 <body>
-  <!-- Background Glow Orbs -->
-  <div class="bg-orbs">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
+  <!-- Background Glow Orbs + 3D Spheres -->
+  <div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="login-bg-shapes" id="loginBgShapes">
+    <div class="login-sphere login-sphere-1" data-depth="0.03"></div>
+    <div class="login-sphere login-sphere-2" data-depth="0.015"></div>
+    <div class="login-sphere login-sphere-3" data-depth="0.025"></div>
+    <div class="login-sphere login-sphere-4" data-depth="0.045"></div>
   </div>
 
   <!-- Top bar with theme toggle -->
@@ -601,9 +627,9 @@
       <!-- Brand Logo -->
       <div class="login-brand">
         <div class="login-logo-icon">
-          <img src="assets/icons/logo.svg" alt="EduSched AI" style="width:34px;height:34px;">
+          <lord-icon src="https://cdn.lordicon.com/abfverha.json" trigger="hover" target=".login-card" stroke="bold" colors="primary:#ffffff,secondary:#ffffff" style="width:36px;height:36px;"></lord-icon>
         </div>
-        <h1 style="font-size:24px;font-weight:900;letter-spacing:-0.5px;background:linear-gradient(135deg,#818cf8 0%,#22d3ee 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">EduSched AI</h1>
+        <h1 style="font-size:24px;font-weight:900;letter-spacing:-0.5px;background:#60a5fa;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">EduSched AI</h1>
         <p style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
           ระบบเข้าสู่ระบบงานตารางสอนและบริการข้อมูลการศึกษา</p>
       </div>
@@ -611,7 +637,7 @@
       <!-- Active Session Notice (If already authenticated) -->
       <div id="activeSessionNotice" class="active-session-banner hidden">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:20px;" id="asIcon">👑</span>
+          <span style="font-size:18px;color:var(--primary-light);" id="asIcon"><i class="fas fa-crown"></i></span>
           <div style="flex:1;">
             <div style="font-weight:700;font-size:13.5px;color:var(--text-primary);" id="asName">ชื่อผู้ใช้</div>
             <div style="font-size:11.5px;color:var(--text-muted);" id="asRole">สิทธิ์การใช้งาน</div>
@@ -684,7 +710,7 @@
           </div>
 
           <button type="submit" class="btn btn-primary" id="loginSubmitBtn"
-            style="padding:12px;font-weight:700;font-size:14px;border-radius:10px;margin-top:4px;box-shadow:0 4px 16px rgba(99,102,241,0.35);">
+            style="padding:12px;font-weight:700;font-size:14px;border-radius:10px;margin-top:4px;box-shadow:0 4px 16px rgba(37, 99, 235,0.35);">
             <i class="fas fa-right-to-bracket" style="margin-right:6px;"></i> เข้าสู่ระบบ
           </button>
         </form>
@@ -700,10 +726,10 @@
             </label>
             <div class="reg-role-pills">
               <button type="button" class="reg-role-pill active" id="regRoleStudent" onclick="setRegRole('student')">
-                <span>🎓</span> นักเรียน / นักศึกษา
+                <i class="fas fa-user-graduate"></i> นักเรียน / นักศึกษา
               </button>
               <button type="button" class="reg-role-pill" id="regRoleTeacher" onclick="setRegRole('teacher')">
-                <span>👨‍🏫</span> ครูผู้สอน
+                <i class="fas fa-chalkboard-user"></i> ครูผู้สอน
               </button>
             </div>
           </div>
@@ -769,7 +795,7 @@
           </div>
 
           <button type="submit" class="btn btn-primary" id="regSubmitBtn"
-            style="padding:12px;font-weight:700;font-size:14px;border-radius:10px;margin-top:4px;box-shadow:0 4px 16px rgba(99,102,241,0.35);">
+            style="padding:12px;font-weight:700;font-size:14px;border-radius:10px;margin-top:4px;box-shadow:0 4px 16px rgba(37, 99, 235,0.35);">
             <i class="fas fa-user-plus" style="margin-right:6px;"></i> สมัครสมาชิกและเข้าสู่ระบบ
           </button>
         </form>
@@ -1011,6 +1037,17 @@
 
     // On Load: Check if already authenticated & apply theme
     document.addEventListener('DOMContentLoaded', () => {
+      const shapes = document.getElementById('loginBgShapes');
+      if (shapes) {
+        document.addEventListener('mousemove', (e) => {
+          const cx = (e.clientX / window.innerWidth - 0.5) * 2;
+          const cy = (e.clientY / window.innerHeight - 0.5) * 2;
+          shapes.querySelectorAll('.login-sphere').forEach(sp => {
+            const d = parseFloat(sp.getAttribute('data-depth') || '0.02') * 600;
+            sp.style.transform = `translate3d(${cx * d}px, ${cy * d}px, 0)`;
+          });
+        });
+      }
       if (window.THEME) {
         window.THEME.updateToggleIcon(window.THEME.getTheme());
       }
@@ -1028,7 +1065,7 @@
           if (notice && asName && asRole) {
             asName.textContent = currentUser.name;
             asRole.textContent = `เข้าสู่ระบบในฐานะ: ${currentUser.title || currentUser.role.toUpperCase()}`;
-            if (asIcon) asIcon.textContent = currentUser.badgeIcon || '👑';
+            if (asIcon) asIcon.innerHTML = currentUser.badgeIcon || '<i class="fas fa-crown"></i>';
             notice.classList.remove('hidden');
           }
         }

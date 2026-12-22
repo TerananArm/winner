@@ -1,14 +1,15 @@
 /* Dashboard specific CSS */
 .dash-bottom-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.2fr 0.8fr;
   gap: 20px;
   margin-top: 20px;
+  align-items: stretch;
 }
 .quick-actions-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 .quick-action-btn {
   display: flex; align-items: center; gap: 10px;
@@ -16,30 +17,47 @@
   border-radius: var(--r);
   font-size: 13px; font-weight: 700;
   text-decoration: none; color: #fff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), filter 0.25s var(--ease);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), filter 0.35s var(--ease);
   position: relative;
   overflow: hidden;
 }
-.quick-action-btn i { font-size: 16px; flex-shrink: 0; }
+.quick-action-btn::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -120%;
+  width: 55%; height: 100%;
+  background: rgba(255, 255, 255, 0.22);
+  transform: skewX(-22deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.quick-action-btn:hover::after { left: 160%; }
+.quick-action-btn i { font-size: 16px; flex-shrink: 0; transition: transform 0.35s var(--ease); }
 .quick-action-btn .qa-svg {
   width: 20px; height: 20px;
   flex-shrink: 0;
   filter: brightness(0) invert(1);
   opacity: 0.95;
+  transition: transform 0.35s var(--ease);
 }
+.quick-action-btn:hover .qa-svg,
+.quick-action-btn:hover i { transform: scale(1.15) rotate(-5deg); }
 .quick-action-btn:hover {
-  transform: translateY(-3px) scale(1.02);
-  filter: brightness(1.1);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  transform: translateY(-4px) scale(1.02);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
 }
 .qa-teal    { background: var(--card-teal); }
 .qa-green   { background: var(--card-green); }
 .qa-blue    { background: var(--card-blue); }
 .qa-gold    { background: var(--card-gold); }
-.qa-purple  { background: linear-gradient(135deg,#7c3aed,#6366f1); }
+.qa-purple  { background: var(--card-purple); }
 .qa-orange  { background: var(--card-orange); }
-.qa-cyan    { background: linear-gradient(135deg,#0891b2,#22d3ee); justify-content: center; }
+.qa-emerald { background: var(--card-emerald); }
+.qa-slate   { background: #334155; }
+.qa-cyan    { background: #1366cb; justify-content: center; }
+.qa-full    { grid-column: 1 / -1; padding: 14px 18px; }
 
 /* Status list */
 .status-row {
