@@ -8493,7 +8493,10 @@ const SCHED = (() => {
   }
 
   function saveCompiledPolicyOnly() {
-    if (!_lastCompiledPolicy) return;
+    if (!_lastCompiledPolicy) {
+      showToast('info', 'บันทึกกฎนี้ไว้เรียบร้อยแล้ว', 'กฎอยู่ในรายการด้านล่างแล้วครับ');
+      return;
+    }
     _customPolicies.push(_lastCompiledPolicy);
     saveCustomPolicies();
     _lastCompiledPolicy = null;
@@ -8502,11 +8505,12 @@ const SCHED = (() => {
   }
 
   function applyCompiledPolicyAndReschedule() {
-    if (!_lastCompiledPolicy) return;
-    _customPolicies.push(_lastCompiledPolicy);
-    saveCustomPolicies();
-    _lastCompiledPolicy = null;
-    renderCustomPoliciesList();
+    if (_lastCompiledPolicy) {
+      _customPolicies.push(_lastCompiledPolicy);
+      saveCustomPolicies();
+      _lastCompiledPolicy = null;
+      renderCustomPoliciesList();
+    }
     closePolicyCompilerModal();
     startAiScheduleWithProgress();
   }
