@@ -8929,6 +8929,18 @@ const SCHED = (() => {
     calculateConflicts: () => calculateConflicts(),
     getLastAuditData: () => _lastAuditData,
     loadAllData: () => loadAllData(),
+    refreshUI: () => {
+      const prevTarget = _targetId;
+      populateTargetDropdown();
+      const targetSel = document.getElementById('sched-target-id');
+      if (targetSel && prevTarget) {
+        if (Array.from(targetSel.options).some(o => o.value === prevTarget)) {
+          _targetId = prevTarget;
+          targetSel.value = prevTarget;
+        }
+      }
+      render();
+    },
     getLastUnplacedBlocks: () => _lastUnplacedBlocks,
     openImportModal,
     closeImportModal,

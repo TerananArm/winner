@@ -1660,7 +1660,12 @@ const REALTIME_SYNC = {
       },
       'schedule.html': {
         tables: [T.SCHEDULES, T.ROOMS, T.GROUPS, T.TEACHERS, T.SUBJECTS, T.TEACHING_LOADS, T.REGISTRATIONS, T.STUDENTS, T.AI_POLICIES],
-        reload: () => (typeof SCHED !== 'undefined' && SCHED.loadAllData) ? SCHED.loadAllData() : null
+        reload: async () => {
+          if (typeof SCHED !== 'undefined' && SCHED.loadAllData) {
+            await SCHED.loadAllData();
+            if (typeof SCHED.refreshUI === 'function') SCHED.refreshUI();
+          }
+        }
       },
       'rooms.html': {
         tables: [T.ROOMS],
