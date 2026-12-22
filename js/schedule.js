@@ -2135,30 +2135,28 @@ const SCHED = (() => {
       let gapPenalties = 0;
 
       const groupDayMap = new Map();
+      const seenT = new Set();
+      const seenR = new Set();
+      const seenG = new Set();
 
       for (let i = 0; i < schedList.length; i++) {
         const s = schedList[i];
         if (s.subject_id === 'HOMEROOM') continue;
 
-        // ปรับโทษคาบค่ำสูงสุด (-50,000 ต่อคาบ)
         if (s.period_start >= 9) {
           eveningPenalties += 50000 * (s.period_end - s.period_start + 1);
         }
 
         const key = `${s.group_id}_${s.day}`;
         if (!groupDayMap.has(key)) groupDayMap.set(key, []);
-        for (let p = s.period_start; p <= s.period_end; p++) groupDayMap.get(key).push(p);
-
-        // ตรวจ Hard Conflict
-        for (let j = i + 1; j < schedList.length; j++) {
-          const s2 = schedList[j];
-          if (s.day !== s2.day) continue;
-          const overlap = Math.max(s.period_start, s2.period_start) <= Math.min(s.period_end, s2.period_end);
-          if (overlap) {
-            if (s.room_id === s2.room_id) conflicts++;
-            if (s.teacher_id === s2.teacher_id) conflicts++;
-            if (s.group_id === s2.group_id) conflicts++;
-          }
+        for (let p = s.period_start; p <= s.period_end; p++) {
+          groupDayMap.get(key).push(p);
+          const tk = `${s.day}_${p}_${s.teacher_id}`;
+          const rk = `${s.day}_${p}_${s.room_id}`;
+          const gk = `${s.day}_${p}_${s.group_id}`;
+          if (s.teacher_id) { if (seenT.has(tk)) conflicts++; else seenT.add(tk); }
+          if (s.room_id) { if (seenR.has(rk)) conflicts++; else seenR.add(rk); }
+          if (s.group_id) { if (seenG.has(gk)) conflicts++; else seenG.add(gk); }
         }
       }
 
@@ -5940,21 +5938,23 @@ const SCHED = (() => {
       const calcFitness = list => {
         let score = 100000, conflicts = 0, eveningPen = 0, gapPen = 0;
         const gdm = new Map();
+        const seenT = new Set();
+        const seenR = new Set();
+        const seenG = new Set();
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
           if (s.subject_id === 'HOMEROOM') continue;
           if (s.period_start >= 9) eveningPen += 50000 * (s.period_end - s.period_start + 1);
           const k = `${s.group_id}_${s.day}`;
           if (!gdm.has(k)) gdm.set(k, []);
-          for (let p = s.period_start; p <= s.period_end; p++) gdm.get(k).push(p);
-          for (let j = i + 1; j < list.length; j++) {
-            const s2 = list[j];
-            if (s.day !== s2.day) continue;
-            if (Math.max(s.period_start, s2.period_start) <= Math.min(s.period_end, s2.period_end)) {
-              if (s.room_id === s2.room_id) conflicts++;
-              if (s.teacher_id === s2.teacher_id) conflicts++;
-              if (s.group_id === s2.group_id) conflicts++;
-            }
+          for (let p = s.period_start; p <= s.period_end; p++) {
+            gdm.get(k).push(p);
+            const tk = `${s.day}_${p}_${s.teacher_id}`;
+            const rk = `${s.day}_${p}_${s.room_id}`;
+            const gk = `${s.day}_${p}_${s.group_id}`;
+            if (s.teacher_id) { if (seenT.has(tk)) conflicts++; else seenT.add(tk); }
+            if (s.room_id) { if (seenR.has(rk)) conflicts++; else seenR.add(rk); }
+            if (s.group_id) { if (seenG.has(gk)) conflicts++; else seenG.add(gk); }
           }
         }
         gdm.forEach(periods => {
@@ -8475,9 +8475,9 @@ const SCHED = (() => {
     const clean = String(rawText || '').trim();
     if (!clean) return null;
 
-    // Pre-check unsupported requests before calling LLM
+    // Fast-path: deterministic parser already matched cleanly -> instant 0 ms compile without waiting on slow LLM round-trip
     const detPre = parseThaiPolicyDeterministic(clean);
-    if (detPre && detPre.unsupported) {
+    if (detPre) {
       return detPre;
     }
 
@@ -8644,7 +8644,9 @@ const SCHED = (() => {
 
       const seed = parseInt(document.getElementById('sched-seed')?.value, 10) || 1;
       const ctx = cloneBenchmarkContext();
-      const beforeRes = solveScheduleInMemory(ctx, 'hybrid', seed);
+      const baseSchedules = (_schedules && _schedules.length > 0)
+        ? _schedules
+        : solveScheduleInMemory(ctx, 'hybrid', seed).schedules;
       const afterRes = solveScheduleInMemory(ctx, 'hybrid', seed, [compiled]);
 
       const metricLabel = compiled.type === 'prefer_morning'
@@ -8652,7 +8654,7 @@ const SCHED = (() => {
         : (compiled.type === 'allow_evening'
             ? 'คาบที่ขยายไปช่วงเย็น (คาบ 9–10)'
             : (compiled.type === 'max_consecutive_teacher' ? 'เคสครูสอนติดกันเกินกำหนด' : 'คาบที่ฝ่าฝืนกฎใหม่นี้'));
-      const beforeHits = countPolicyHits(compiled, beforeRes.schedules, ctx.subjects);
+      const beforeHits = countPolicyHits(compiled, baseSchedules, ctx.subjects);
       const afterHits = countPolicyHits(compiled, afterRes.schedules, ctx.subjects);
 
       outEl.innerHTML = `
