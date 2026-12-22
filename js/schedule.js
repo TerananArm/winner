@@ -106,9 +106,10 @@ const SCHED = (() => {
     if (!policies || policies.length === 0) return true;
     for (const pol of policies) {
       if (pol.type === 'ban_slot') {
+        const pList = Array.isArray(pol.periods) ? pol.periods : [];
+        if (pList.length === 0) continue; // empty periods must not ban all slots
         const dayMatch = !pol.day || pol.day === 'ทั้งหมด' || pol.day === day;
         if (!dayMatch) continue;
-        const pList = Array.isArray(pol.periods) && pol.periods.length > 0 ? pol.periods : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         const hitPeriod = pList.some(p => p >= start && p <= end);
         if (!hitPeriod) continue;
         if (pol.subjectScope === 'lab' && !isLab) continue;
@@ -1748,14 +1749,17 @@ const SCHED = (() => {
       return result.length > 0 ? result : (directTeachers.length > 0 ? directTeachers : _teachers);
     }
 
-  // ── Candidate Daytime-Focused Slots (ห้ามมีคาบค่ำ 9-11 เด็ดขาดสำหรับภาคปกติ) ──
-  function getStrictDaytimeSlots() {
+  // ── Candidate Daytime-Focused Slots (เพิ่มคาบ 9-10 เมื่อมี policy allow_evening) ──
+  function getStrictDaytimeSlots(policies = null) {
+    const active = policies || getActiveCustomPolicies();
+    const allowEvening = active.some(p => p.type === 'allow_evening');
     const slots = [];
     DAYS.forEach(day => {
       // เช้า คาบ 1-4 (08:00 - 12:00 น.)
       [1, 2, 3, 4].forEach(p => slots.push({ day, start: p, isMorning: true, isDaytime: true }));
-      // บ่าย คาบ 5-8 (13:00 - 17:00 น.)
-      [5, 6, 7, 8].forEach(p => slots.push({ day, start: p, isMorning: false, isDaytime: true }));
+      // บ่าย คาบ 5-8 (13:00 - 17:00 น.) และช่วงเย็น คาบ 9-10 (17:00 - 19:00 น.) ถ้าอนุญาต
+      const afternoonPeriods = allowEvening ? [5, 6, 7, 8, 9, 10] : [5, 6, 7, 8];
+      afternoonPeriods.forEach(p => slots.push({ day, start: p, isMorning: false, isDaytime: p <= 8 }));
     });
     return slots;
   }
@@ -2216,7 +2220,7 @@ const SCHED = (() => {
               const start = slot.start;
               const end = start + (item.period_end - item.period_start);
               if (slot.isMorning && end > 4) continue;
-              if (!slot.isMorning && end > 8) continue;
+              if (!slot.isMorning && end > (getActiveCustomPolicies().some(p => p.type === 'allow_evening') ? 10 : 8)) continue;
 
               for (const rId of validRooms) {
                 if (checkSlotFeasible(slot.day, start, end, cTid, rId, item.groupIds || [item.group_id], true)) {
@@ -2289,7 +2293,7 @@ const SCHED = (() => {
                 const start = slot.start;
                 const end = start + dur - 1;
                 if (slot.isMorning && end > 4) continue;
-                if (!slot.isMorning && end > 8) continue; // อยู่ในคาบ 8 เท่านั้น
+                if (!slot.isMorning && end > (getActiveCustomPolicies().some(p => p.type === 'allow_evening') ? 10 : 8)) continue; // อยู่ในคาบ 8 เท่านั้น
 
                 for (const rId of allCandidateRooms) {
                   if (checkSlotFeasible(slot.day, start, end, cTid, rId, s2.groupIds || [s2.group_id], true)) {
@@ -2316,7 +2320,7 @@ const SCHED = (() => {
                   const start = slot.start;
                   const end = start + dur - 1;
                   if (slot.isMorning && end > 4) continue;
-                  if (!slot.isMorning && end > 8) continue;
+                  if (!slot.isMorning && end > (getActiveCustomPolicies().some(p => p.type === 'allow_evening') ? 10 : 8)) continue;
 
                   for (const rId of allCandidateRooms) {
                     if (checkSlotFeasible(slot.day, start, end, cand.teacher_id, rId, s2.groupIds || [s2.group_id], false)) {
@@ -5681,9 +5685,10 @@ const SCHED = (() => {
     };
 
     const daytimeSlots = [];
+    const allowEvening = activePolicies.some(p => p.type === 'allow_evening');
     DAYS.forEach(day => {
       [1, 2, 3, 4].forEach(p => daytimeSlots.push({ day, start: p, isMorning: true }));
-      [5, 6, 7, 8].forEach(p => daytimeSlots.push({ day, start: p, isMorning: false }));
+      (allowEvening ? [5, 6, 7, 8, 9, 10] : [5, 6, 7, 8]).forEach(p => daytimeSlots.push({ day, start: p, isMorning: false }));
     });
 
     const courseOfferings = ctx.registrations.map(reg => {
@@ -5973,7 +5978,7 @@ const SCHED = (() => {
             for (const slot of cSlots) {
               const start = slot.start, end = start + dur;
               if (slot.isMorning && end > 4) continue;
-              if (!slot.isMorning && end > 8) continue;
+              if (!slot.isMorning && end > (getActiveCustomPolicies().some(p => p.type === 'allow_evening') ? 10 : 8)) continue;
               for (const rId of vRooms) {
                 if (isFeasible(slot.day, start, end, item.teacher_id, rId, item.groupIds, true)) {
                   item.day = slot.day; item.period_start = start; item.period_end = end; item.room_id = rId;
@@ -8304,6 +8309,26 @@ const SCHED = (() => {
       };
     }
 
+    // 2B. Allow evening slots (คาบ 9-10 / 17:00-19:00)
+    if (/(อนุญาต|เปิด|ให้|เพิ่ม).*?(คาบ\s*9|คาบ\s*10|เย็น|ค่ำ|17:00|18:00)/i.test(text) && !/ห้าม|งด/.test(text)) {
+      return {
+        id,
+        rawText: text,
+        type: 'allow_evening',
+        periods: [9, 10],
+        summary: 'อนุญาตให้จัดตารางช่วงเย็น (คาบ 9–10 / 17:00–19:00 น.) เพิ่มเติมได้',
+        enabled: true,
+        compiledBy: 'Rule Parser'
+      };
+    }
+
+    // 2C. Reject lunch-period scheduling clearly because table structure locks 12:00-13:00 as a single break column
+    if (/เที่ยง|พักกลางวัน|12:00/.test(text) && !/ห้าม|งด/.test(text)) {
+      return {
+        unsupported: true,
+        reason: 'ช่วง 12:00–13:00 น. ถูกล็อกเป็นคอลัมน์ "พัก" ตามมาตรฐานตารางเรียน (ไม่มีเลขคาบ) จึงไม่สามารถจัดวิชาลงเวลาพักเที่ยงได้ครับ — ลองเปลี่ยนเป็น "อนุญาตให้เรียนช่วงเย็น คาบ 9-10" แทนได้ครับ'
+      };
+    }
     // 2. Prefer morning for theory / general: "วิชาทฤษฎีให้จัดช่วงเช้าเป็นหลัก"
     if (/เช้าเป็นหลัก|เน้นช่วงเช้า|ทฤษฎี.*เช้า|เช้า.*ทฤษฎี/i.test(text) && !/ห้าม/.test(text)) {
       return {
@@ -8359,14 +8384,20 @@ const SCHED = (() => {
     const clean = String(rawText || '').trim();
     if (!clean) return null;
 
+    // Pre-check unsupported lunch-break request before calling LLM
+    if (/เที่ยง|พักกลางวัน|12:00/.test(clean) && !/ห้าม|งด/.test(clean)) {
+      return parseThaiPolicyDeterministic(clean);
+    }
+
     // Try LLM structured compilation first when AI_COPILOT is available, fallback to deterministic parser
     if (typeof window !== 'undefined' && window.AI_COPILOT && typeof window.AI_COPILOT.callSelectedLLM === 'function') {
       try {
         const prompt = `แปลงกฎการจัดตารางสอนภาษาไทยต่อไปนี้เป็น JSON บรรทัดเดียวเท่านั้น (ห้ามมีคำอธิบายเพิ่ม):
 รูปแบบที่รองรับ:
-1) {"type":"ban_slot","day":"วันจันทร์|วันอังคาร|วันพุธ|วันพฤหัสบดี|วันศุกร์|ทั้งหมด","periods":[1,2,3,4],"subjectScope":"all|lab|theory","summary":"สรุปสั้นๆ"}
+1) {"type":"ban_slot","day":"วันจันทร์|วันอังคาร|วันพุธ|วันพฤหัสบดี|วันศุกร์|ทั้งหมด","periods":[1,2,3,4],"subjectScope":"all|lab|theory","summary":"สรุปสั้นๆ"} (periods ต้องไม่ว่าง!)
 2) {"type":"max_consecutive_teacher","maxConsecutive":4,"summary":"สรุปสั้นๆ"}
 3) {"type":"prefer_morning","subjectScope":"theory","summary":"สรุปสั้นๆ"}
+4) {"type":"allow_evening","periods":[9,10],"summary":"สรุปสั้นๆ"}
 
 กฎที่ผู้ใช้พิมพ์: "${clean}"`;
         const llmRes = await window.AI_COPILOT.callSelectedLLM([
@@ -8380,7 +8411,8 @@ const SCHED = (() => {
             const parsed = JSON.parse(jsonMatch[0]);
             const isBanSentence = /ห้าม|งด|ไม่ให้|ไม่เอา|หลีกเลี่ยง/.test(clean) && !/ติดกัน|ต่อเนื่อง/.test(clean);
             const invalidPrefer = isBanSentence && parsed && parsed.type === 'prefer_morning';
-            if (!invalidPrefer && parsed && ['ban_slot', 'max_consecutive_teacher', 'prefer_morning'].includes(parsed.type)) {
+            const emptyBan = parsed && parsed.type === 'ban_slot' && (!Array.isArray(parsed.periods) || parsed.periods.length === 0);
+            if (!invalidPrefer && !emptyBan && parsed && ['ban_slot', 'max_consecutive_teacher', 'prefer_morning', 'allow_evening'].includes(parsed.type)) {
               return {
                 id: 'pol_' + Date.now(),
                 rawText: clean,
@@ -8432,6 +8464,9 @@ const SCHED = (() => {
         }
       });
       return violations;
+    }
+    if (policy.type === 'allow_evening') {
+      return schedList.filter(s => s.subject_id !== 'HOMEROOM' && s.period_start >= 9).length;
     }
     // prefer_morning: count morning theory slots
     return schedList.filter(s => {
@@ -8512,6 +8547,11 @@ const SCHED = (() => {
     try {
       if (_groups.length === 0 || _registrations.length === 0) await loadAllData();
       const compiled = await compilePolicyFromText(text);
+      if (compiled && compiled.unsupported) {
+        _lastCompiledPolicy = null;
+        outEl.innerHTML = `<div style="color:#f59e0b; font-size:12.5px; line-height:1.5;"><i class="fas fa-circle-info"></i> ${compiled.reason}</div>`;
+        return;
+      }
       _lastCompiledPolicy = compiled;
 
       const seed = parseInt(document.getElementById('sched-seed')?.value, 10) || 1;
@@ -8521,7 +8561,9 @@ const SCHED = (() => {
 
       const metricLabel = compiled.type === 'prefer_morning'
         ? 'คาบทฤษฎีช่วงเช้า (ยิ่งมากยิ่งดี)'
-        : (compiled.type === 'max_consecutive_teacher' ? 'เคสครูสอนติดกันเกินกำหนด' : 'คาบที่ฝ่าฝืนกฎใหม่นี้');
+        : (compiled.type === 'allow_evening'
+            ? 'คาบที่ขยายไปช่วงเย็น (คาบ 9–10)'
+            : (compiled.type === 'max_consecutive_teacher' ? 'เคสครูสอนติดกันเกินกำหนด' : 'คาบที่ฝ่าฝืนกฎใหม่นี้'));
       const beforeHits = countPolicyHits(compiled, beforeRes.schedules, ctx.subjects);
       const afterHits = countPolicyHits(compiled, afterRes.schedules, ctx.subjects);
 
