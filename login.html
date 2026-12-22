@@ -29,15 +29,15 @@
     .login-card {
       width: 100%;
       max-width: 460px;
-      background: rgba(13, 20, 36, 0.85);
-      backdrop-filter: blur(32px);
-      -webkit-backdrop-filter: blur(32px);
+      background: rgba(13, 20, 36, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: var(--r-xl);
       padding: 34px 30px;
       box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 0 50px rgba(37, 99, 235, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       animation: scaleIn 0.35s var(--ease);
-      transition: all 0.25s ease;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
       position: relative;
     }
 
@@ -48,17 +48,10 @@
       border-radius: calc(var(--r-xl) + 1.5px);
       padding: 1.5px;
       background: #2563eb;
-      background-size: 250% 250%;
-      animation: cardBorderGlow 6s ease infinite;
       -webkit-mask: #fff content-box, #fff;
       -webkit-mask-composite: xor;
       mask-composite: exclude;
       pointer-events: none;
-    }
-
-    @keyframes cardBorderGlow {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
     }
 
     [data-theme="light"] .login-card {

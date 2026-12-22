@@ -40,7 +40,6 @@
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  animation: pulse-glow 2s infinite ease-in-out;
 }
 
 .ai-copilot-trigger .trigger-pulse-dot {
@@ -56,12 +55,12 @@
   0%,
   100% {
     transform: scale(1);
-    filter: brightness(1);
+    opacity: 0.92;
   }
 
   50% {
-    transform: scale(1.1);
-    filter: brightness(1.3);
+    transform: scale(1.06);
+    opacity: 1;
   }
 }
 
@@ -75,9 +74,9 @@
   height: 580px;
   max-height: calc(100vh - 110px);
   z-index: 9995;
-  background: rgba(13, 20, 36, 0.94);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(13, 20, 36, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(37, 99, 235, 0.15);

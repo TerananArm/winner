@@ -1307,9 +1307,16 @@ const LORDICON_UI = {
     return isLight ? 'primary:#0b3d7a,secondary:#1366cb' : 'primary:#e2e8f0,secondary:#38bdf8';
   },
   upgradeIcons(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    const logoImgs = root.querySelectorAll('img.logo-svg');
+    const navImgs = root.querySelectorAll('img.nav-svg-icon');
+    const statImgs = root.querySelectorAll('img.stat-svg-icon');
+    const qaImgs = root.querySelectorAll('img.qa-svg');
+    const faIcons = root.querySelectorAll('.btn > i[class*="fa-"], .card > div > i[class*="fa-"], .sched-filter-label > i[class*="fa-"], .page-title > i[class*="fa-"]');
+    if (!logoImgs.length && !navImgs.length && !statImgs.length && !qaImgs.length && !faIcons.length) return;
     this.loadScript();
     const resolveUrl = (src) => { if (!src) return null; return this.MAP[src.split('/').pop().split('?')[0]] || null; };
-    root.querySelectorAll('img.logo-svg').forEach(img => {
+    logoImgs.forEach(img => {
       const li = document.createElement('lord-icon');
       li.setAttribute('src', 'https://cdn.lordicon.com/abfverha.json');
       li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.sidebar-logo'); li.setAttribute('stroke', 'bold');
@@ -1318,7 +1325,7 @@ const LORDICON_UI = {
       li.style.cssText = 'width:24px;height:24px;display:block;position:relative;z-index:1;';
       img.replaceWith(li);
     });
-    root.querySelectorAll('img.nav-svg-icon').forEach(img => {
+    navImgs.forEach(img => {
       const url = resolveUrl(img.getAttribute('src')); if (!url) return;
       const isActive = !!img.closest('.nav-item')?.classList.contains('active');
       const li = document.createElement('lord-icon');
@@ -1328,7 +1335,7 @@ const LORDICON_UI = {
       li.style.cssText = 'width:20px;height:20px;display:block;flex-shrink:0;';
       img.replaceWith(li);
     });
-    root.querySelectorAll('img.stat-svg-icon').forEach(img => {
+    statImgs.forEach(img => {
       const url = resolveUrl(img.getAttribute('src')); if (!url) return;
       const li = document.createElement('lord-icon');
       li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.stat-card');
@@ -1337,7 +1344,7 @@ const LORDICON_UI = {
       li.style.cssText = 'width:64px;height:64px;display:block;';
       img.replaceWith(li);
     });
-    root.querySelectorAll('img.qa-svg').forEach(img => {
+    qaImgs.forEach(img => {
       const url = resolveUrl(img.getAttribute('src')); if (!url) return;
       const li = document.createElement('lord-icon');
       li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.quick-action-btn');
@@ -1346,19 +1353,28 @@ const LORDICON_UI = {
       li.style.cssText = 'width:20px;height:20px;display:block;flex-shrink:0;';
       img.replaceWith(li);
     });
-    root.querySelectorAll('.btn > i[class*="fa-"], .card > div > i[class*="fa-"], .sched-filter-label > i[class*="fa-"], .page-title > i[class*="fa-"]').forEach(icon => {
+    const inlineToReplace = [];
+    faIcons.forEach(icon => {
       if (icon.closest('#officialPrintDoc, .print-doc-header, .input-wrap, .table-search, .select-wrapper, .theme-toggle-btn, .data-table')) return;
       if (icon.classList.contains('fa-spin') || icon.classList.contains('fa-chevron-down') || icon.classList.contains('fa-times')) return;
       let matchedUrl = null;
       for (const cls of icon.classList) { if (this.FA_MAP[cls]) { matchedUrl = this.FA_MAP[cls]; break; } }
       if (!matchedUrl) return;
+      inlineToReplace.push({ icon, matchedUrl });
+    });
+    // Batch style reads before DOM writes to prevent forced reflow
+    const prepared = inlineToReplace.map(({ icon, matchedUrl }) => ({
+      icon,
+      matchedUrl,
+      px: Math.max(15, Math.min(24, Math.round(parseFloat(window.getComputedStyle(icon).fontSize) || 14)))
+    }));
+    prepared.forEach(({ icon, matchedUrl, px }) => {
       const li = document.createElement('lord-icon');
       li.setAttribute('src', matchedUrl); li.setAttribute('trigger', 'hover');
       const hp = icon.closest('button, a, .card');
       if (hp) li.setAttribute('target', hp.tagName === 'BUTTON' ? 'button' : (hp.tagName === 'A' ? 'a' : '.card'));
       li.setAttribute('colors', this.getInlineColors(icon));
       li.className = 'inline-lordicon';
-      const px = Math.max(15, Math.min(24, Math.round(parseFloat(window.getComputedStyle(icon).fontSize) || 14)));
       li.style.cssText = `width:${px}px;height:${px}px;display:inline-block;vertical-align:middle;flex-shrink:0;`;
       if (icon.style.marginRight) li.style.marginRight = icon.style.marginRight;
       if (icon.style.marginLeft) li.style.marginLeft = icon.style.marginLeft;
@@ -1367,8 +1383,26 @@ const LORDICON_UI = {
   },
   observeDynamic() {
     if (this._observed || !('MutationObserver' in window)) return;
-    this._observed = true; let timer = null;
-    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => this.upgradeIcons(document), 60); }).observe(document.body, { childList: true, subtree: true });
+    this._observed = true; let timer = null; const pendingRoots = new Set();
+    new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (!m.addedNodes.length) continue;
+        for (const node of m.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          const tag = node.tagName;
+          if (tag === 'LORD-ICON' || tag === 'SPAN' && node.classList.contains('ui-ripple')) continue;
+          if (node.closest && node.closest('.toast-container, .page-transition-overlay, #officialPrintDoc')) continue;
+          pendingRoots.add(node);
+        }
+      }
+      if (!pendingRoots.size) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const roots = Array.from(pendingRoots);
+        pendingRoots.clear();
+        roots.forEach(r => { if (r.isConnected) this.upgradeIcons(r); });
+      }, 200);
+    }).observe(document.body, { childList: true, subtree: true });
   },
   syncColors() {
     document.querySelectorAll('lord-icon.nav-lordicon').forEach(li => li.setAttribute('colors', this.getNavColors(!!li.closest('.nav-item')?.classList.contains('active'))));
@@ -1419,7 +1453,7 @@ const PAGE_TRANSITION = {
       if (dest.pathname === window.location.pathname && dest.search === window.location.search) return;
       e.preventDefault(); if (this._navigating) return; this._navigating = true;
       this.show((link.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 36));
-      setTimeout(() => { window.location.href = dest.href; }, 950);
+      setTimeout(() => { window.location.href = dest.href; }, 120);
     });
   }
 };
