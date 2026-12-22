@@ -1289,125 +1289,15 @@ const LORDICON_UI = {
     'fa-lightbulb': 'https://cdn.lordicon.com/jnzhohhs.json',
     'fa-triangle-exclamation': 'https://cdn.lordicon.com/tdrtiskw.json'
   },
-  loadScript() {
-    if (document.querySelector('script[src*="lordicon.com/lordicon.js"]')) return;
-    const s = document.createElement('script');
-    s.src = 'https://cdn.lordicon.com/lordicon.js';
-    s.async = true;
-    document.head.appendChild(s);
-  },
-  getNavColors(isActive) {
-    const isLight = (window.THEME && window.THEME.getTheme() === 'light');
-    if (isLight) return isActive ? 'primary:#0b3d7a,secondary:#1366cb' : 'primary:#1e293b,secondary:#1366cb';
-    return isActive ? 'primary:#ffffff,secondary:#38bdf8' : 'primary:#e2e8f0,secondary:#60a5fa';
-  },
-  getInlineColors(el) {
-    const isLight = (window.THEME && window.THEME.getTheme() === 'light');
-    if (el.closest('.btn-primary, .btn-success, .btn-danger, .btn-warning, .stat-card, .quick-action-btn, .welcome-banner, .auth-mode-btn.active')) return 'primary:#ffffff,secondary:#bae6fd';
-    return isLight ? 'primary:#0b3d7a,secondary:#1366cb' : 'primary:#e2e8f0,secondary:#38bdf8';
-  },
-  upgradeIcons(root = document) {
-    if (!root || !root.querySelectorAll) return;
-    const logoImgs = root.querySelectorAll('img.logo-svg');
-    const navImgs = root.querySelectorAll('img.nav-svg-icon');
-    const statImgs = root.querySelectorAll('img.stat-svg-icon');
-    const qaImgs = root.querySelectorAll('img.qa-svg');
-    const faIcons = root.querySelectorAll('.btn > i[class*="fa-"], .card > div > i[class*="fa-"], .sched-filter-label > i[class*="fa-"], .page-title > i[class*="fa-"]');
-    if (!logoImgs.length && !navImgs.length && !statImgs.length && !qaImgs.length && !faIcons.length) return;
-    this.loadScript();
-    const resolveUrl = (src) => { if (!src) return null; return this.MAP[src.split('/').pop().split('?')[0]] || null; };
-    logoImgs.forEach(img => {
-      const li = document.createElement('lord-icon');
-      li.setAttribute('src', 'https://cdn.lordicon.com/abfverha.json');
-      li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.sidebar-logo'); li.setAttribute('stroke', 'bold');
-      li.setAttribute('colors', 'primary:#ffffff,secondary:#ffffff');
-      li.className = 'logo-svg logo-lordicon';
-      li.style.cssText = 'width:24px;height:24px;display:block;position:relative;z-index:1;';
-      img.replaceWith(li);
-    });
-    navImgs.forEach(img => {
-      const url = resolveUrl(img.getAttribute('src')); if (!url) return;
-      const isActive = !!img.closest('.nav-item')?.classList.contains('active');
-      const li = document.createElement('lord-icon');
-      li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.nav-item');
-      li.setAttribute('stroke', 'bold'); li.setAttribute('colors', this.getNavColors(isActive));
-      li.className = 'nav-svg-icon nav-lordicon';
-      li.style.cssText = 'width:20px;height:20px;display:block;flex-shrink:0;';
-      img.replaceWith(li);
-    });
-    statImgs.forEach(img => {
-      const url = resolveUrl(img.getAttribute('src')); if (!url) return;
-      const li = document.createElement('lord-icon');
-      li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.stat-card');
-      li.setAttribute('stroke', 'bold'); li.setAttribute('colors', 'primary:#ffffff,secondary:#e0f2fe');
-      li.className = 'stat-svg-icon stat-lordicon';
-      li.style.cssText = 'width:64px;height:64px;display:block;';
-      img.replaceWith(li);
-    });
-    qaImgs.forEach(img => {
-      const url = resolveUrl(img.getAttribute('src')); if (!url) return;
-      const li = document.createElement('lord-icon');
-      li.setAttribute('src', url); li.setAttribute('trigger', 'hover'); li.setAttribute('target', '.quick-action-btn');
-      li.setAttribute('stroke', 'bold'); li.setAttribute('colors', 'primary:#ffffff,secondary:#e0f2fe');
-      li.className = 'qa-svg qa-lordicon';
-      li.style.cssText = 'width:20px;height:20px;display:block;flex-shrink:0;';
-      img.replaceWith(li);
-    });
-    const inlineToReplace = [];
-    faIcons.forEach(icon => {
-      if (icon.closest('#officialPrintDoc, .print-doc-header, .input-wrap, .table-search, .select-wrapper, .theme-toggle-btn, .data-table')) return;
-      if (icon.classList.contains('fa-spin') || icon.classList.contains('fa-chevron-down') || icon.classList.contains('fa-times')) return;
-      let matchedUrl = null;
-      for (const cls of icon.classList) { if (this.FA_MAP[cls]) { matchedUrl = this.FA_MAP[cls]; break; } }
-      if (!matchedUrl) return;
-      inlineToReplace.push({ icon, matchedUrl });
-    });
-    // Batch style reads before DOM writes to prevent forced reflow
-    const prepared = inlineToReplace.map(({ icon, matchedUrl }) => ({
-      icon,
-      matchedUrl,
-      px: Math.max(15, Math.min(24, Math.round(parseFloat(window.getComputedStyle(icon).fontSize) || 14)))
-    }));
-    prepared.forEach(({ icon, matchedUrl, px }) => {
-      const li = document.createElement('lord-icon');
-      li.setAttribute('src', matchedUrl); li.setAttribute('trigger', 'hover');
-      const hp = icon.closest('button, a, .card');
-      if (hp) li.setAttribute('target', hp.tagName === 'BUTTON' ? 'button' : (hp.tagName === 'A' ? 'a' : '.card'));
-      li.setAttribute('colors', this.getInlineColors(icon));
-      li.className = 'inline-lordicon';
-      li.style.cssText = `width:${px}px;height:${px}px;display:inline-block;vertical-align:middle;flex-shrink:0;`;
-      if (icon.style.marginRight) li.style.marginRight = icon.style.marginRight;
-      if (icon.style.marginLeft) li.style.marginLeft = icon.style.marginLeft;
-      icon.replaceWith(li);
-    });
-  },
-  observeDynamic() {
-    if (this._observed || !('MutationObserver' in window)) return;
-    this._observed = true; let timer = null; const pendingRoots = new Set();
-    new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        if (!m.addedNodes.length) continue;
-        for (const node of m.addedNodes) {
-          if (node.nodeType !== 1) continue;
-          const tag = node.tagName;
-          if (tag === 'LORD-ICON' || tag === 'SPAN' && node.classList.contains('ui-ripple')) continue;
-          if (node.closest && node.closest('.toast-container, .page-transition-overlay, #officialPrintDoc')) continue;
-          pendingRoots.add(node);
-        }
-      }
-      if (!pendingRoots.size) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const roots = Array.from(pendingRoots);
-        pendingRoots.clear();
-        roots.forEach(r => { if (r.isConnected) this.upgradeIcons(r); });
-      }, 200);
-    }).observe(document.body, { childList: true, subtree: true });
-  },
-  syncColors() {
-    document.querySelectorAll('lord-icon.nav-lordicon').forEach(li => li.setAttribute('colors', this.getNavColors(!!li.closest('.nav-item')?.classList.contains('active'))));
-    document.querySelectorAll('lord-icon.inline-lordicon').forEach(li => li.setAttribute('colors', this.getInlineColors(li)));
-  }
+  loadScript() {},
+  getNavColors() { return ''; },
+  getInlineColors() { return ''; },
+  // Disabled runtime Lottie replacement to eliminate 30+ simultaneous <lord-icon>
+  // instances causing lag/jank on Dashboard and Schedule pages. Crisp local SVGs
+  // and Font Awesome icons are used directly instead.
+  upgradeIcons() {},
+  observeDynamic() {},
+  syncColors() {}
 };
 window.LORDICON_UI = LORDICON_UI;
 
@@ -1428,7 +1318,7 @@ const PAGE_TRANSITION = {
     if (this._el && document.body.contains(this._el)) return this._el;
     const el = document.createElement('div');
     el.id = 'pageTransitionOverlay'; el.className = 'page-transition-overlay';
-    el.innerHTML = '<div class="page-transition-loader"><div class="page-transition-icon-wrap"><lord-icon id="pageTransitionLordicon" src="https://cdn.lordicon.com/zyzoecaw.json" trigger="loop" stroke="bold" colors="' + this.getIconColors() + '" style="width:88px;height:88px;display:block;"></lord-icon></div><div class="page-transition-sub" id="pageTransitionSub">กำลังเตรียมหน้าเว็บ...</div></div>';
+    el.innerHTML = '<div class="page-transition-loader"><div class="page-transition-icon-wrap"><div class="page-transition-spinner"></div></div><div class="page-transition-sub" id="pageTransitionSub">กำลังเตรียมหน้าเว็บ...</div></div>';
     document.body.appendChild(el); this._el = el; return el;
   },
   show(label = '') {
