@@ -941,9 +941,10 @@ const AI_COPILOT = (() => {
             const span = Math.min(Math.max(1, hit.period_end - hit.period_start + 1), endP - p + 1);
             const subInfo = simRes.targetType === 'teacher' ? (hit.group_id || hit.room_id || '') : (hit.teacher_id || '');
             const isHomeroom = hit.subject_id === 'HOMEROOM';
+            const movedCls = hit.isMovedNew ? 'mini-slot-moved' : '';
             html += `
-              <td colspan="${span}" class="mini-slot-cell ${isHomeroom ? 'mini-hr' : ''}" title="${escapeHtml(hit.subject_id)} | ห้อง ${escapeHtml(hit.room_id)} | กลุ่ม ${escapeHtml(hit.group_id)}">
-                <div class="ms-code">${escapeHtml(isHomeroom ? 'HR' : hit.subject_id)}</div>
+              <td colspan="${span}" class="mini-slot-cell ${isHomeroom ? 'mini-hr' : ''} ${movedCls}" title="${escapeHtml(hit.subject_id)} | ห้อง ${escapeHtml(hit.room_id)} | กลุ่ม ${escapeHtml(hit.group_id)}${hit.isMovedNew ? ' (ย้ายมาใหม่)' : ''}">
+                <div class="ms-code">${hit.isMovedNew ? '★ ' : ''}${escapeHtml(isHomeroom ? 'HR' : hit.subject_id)}</div>
                 <div class="ms-sub">${escapeHtml(subInfo)}</div>
               </td>
             `;
@@ -1080,17 +1081,33 @@ const AI_COPILOT = (() => {
       }
 
       const miniTableHtml = buildWhatIfMiniTimetableHtml(simRes);
+      const movesList = Array.isArray(simRes.moves) ? simRes.moves : [];
+      const movesHtml = movesList.length === 0
+        ? `<div class="copilot-move-item ok"><i class="fas fa-check-circle"></i> ไม่มีคาบที่ชนในช่วงที่เลือก (ตารางเดิมไม่เปลี่ยนแปลง)</div>`
+        : movesList.map(m => m.resolved
+            ? `<div class="copilot-move-item ok">
+                <i class="fas fa-arrow-right-arrow-left"></i>
+                <span><strong>${escapeHtml(m.subject_id)}</strong> (กลุ่ม ${escapeHtml(m.group_id)}):
+                <del>${escapeHtml(m.oldDay)} คาบ ${m.oldStart}–${m.oldEnd} (${escapeHtml(m.oldRoom)})</del>
+                → <strong>${escapeHtml(m.newDay)} คาบ ${m.newStart}–${m.newEnd} (${escapeHtml(m.newRoom)}${m.newTeacher !== m.oldTeacher ? `, ครู ${escapeHtml(m.newTeacher)} สอนแทน` : ''})</strong></span>
+              </div>`
+            : `<div class="copilot-move-item warn">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span><strong>${escapeHtml(m.subject_id)}</strong> (${escapeHtml(m.oldDay)} คาบ ${m.oldStart}–${m.oldEnd}): ไม่พบช่องว่างที่ย้ายได้โดยไม่ชน แนะนำใช้หน้า <strong>หาครูสอนแทน</strong></span>
+              </div>`
+          ).join('');
 
       return `
-        <p>🧪 <strong>จำลองตาราง What-If เสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>
+        <p>🧪 <strong>จำลองย้ายเฉพาะคาบที่กระทบเสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>
         <div class="copilot-action-card">
           <div class="card-title"><i class="fas fa-sliders"></i> ${escapeHtml(simRes.label)}</div>
-          <ul style="margin:6px 0; padding-left:18px; font-size:12px;">
-            <li>คาบที่ติดเงื่อนไขเดิม → หลังปรับ: <strong>${simRes.affectedBefore} → ${simRes.remainingInBlocked} คาบ</strong></li>
-            <li>Hard Conflict หลังจัดใหม่: <strong>${simRes.hardConflicts} จุด</strong> · Overload: <strong>${simRes.overloadConflicts} คน</strong></li>
-            <li>คาบที่ระบบย้าย/ปรับใหม่: <strong>${simRes.movedOrChanged} / ${simRes.totalBase} (${simRes.pctChanged.toFixed(1)}%)</strong></li>
-            <li>ใช้เวลาคำนวณจริง: <strong>${simRes.timeMs.toFixed(1)} ms</strong> · Hash: <code>${simRes.hash}</code></li>
-          </ul>
+          <div class="copilot-moves-box">${movesHtml}</div>
+          <div class="copilot-whatif-stats">
+            <span>Conflict: <strong>${simRes.hardConflicts} จุด</strong></span>
+            <span>Overload: <strong>${simRes.overloadConflicts} คน</strong></span>
+            <span>ย้ายเฉพาะ: <strong>${simRes.movedOrChanged} คาบ</strong></span>
+            <span>เวลา: <strong>${simRes.timeMs.toFixed(1)} ms</strong></span>
+          </div>
           ${miniTableHtml}
           <button class="copilot-action-btn" onclick="AI_COPILOT.applyWhatIfFromChat(this)">
             <i class="fas fa-check"></i> ยืนยันใช้ตารางนี้ (บันทึกลงฐานข้อมูล)

@@ -1018,3 +1018,71 @@
 [data-theme="light"] .copilot-mini-sched .mini-blocked-cell {
   color: #b45309 !important;
 }
+
+.copilot-mini-sched .mini-slot-cell.mini-slot-moved {
+  background: rgba(16, 185, 129, 0.32) !important;
+  border: 1.5px solid #34d399 !important;
+}
+
+[data-theme="light"] .copilot-mini-sched .mini-slot-cell.mini-slot-moved {
+  background: #dcfce7 !important;
+  border: 1.5px solid #16a34a !important;
+}
+
+.copilot-moves-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0;
+}
+
+.copilot-move-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+
+.copilot-move-item.ok {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: #d1fae5;
+}
+
+.copilot-move-item.warn {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+.copilot-move-item del {
+  opacity: 0.7;
+}
+
+.copilot-whatif-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+  margin: 6px 0 4px;
+}
+
+[data-theme="light"] .copilot-move-item.ok {
+  background: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+
+[data-theme="light"] .copilot-move-item.warn {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+
+[data-theme="light"] .copilot-whatif-stats {
+  color: #475569 !important;
+}

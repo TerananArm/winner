@@ -6523,12 +6523,23 @@ const SCHED = (() => {
   let _pendingWhatIfSchedule = null;
 
   async function simulateWhatIfFromChat(opts = {}) {
+    const t0 = performance.now();
     if (_groups.length === 0 || _teachers.length === 0 || _rooms.length === 0 || _registrations.length === 0) {
       await loadAllData();
     }
     const seed = parseInt(document.getElementById('sched-seed')?.value, 10) || 1;
     const baseCtx = cloneBenchmarkContext();
-    const baseline = solveScheduleInMemory(baseCtx, 'hybrid', seed);
+    const baseRows = (_schedules && _schedules.length > 0)
+      ? _schedules.map(s => ({ ...s }))
+      : solveScheduleInMemory(baseCtx, 'hybrid', seed).schedules;
+
+    let modCtx;
+    let isAffected;
+    let label;
+    let targetType;
+    let targetId;
+    let blockedDay = null;
+    let blockedPeriods = [];
 
     if (opts.type === 'room_closed') {
       const q = String(opts.roomQuery || '').trim().toLowerCase();
@@ -6540,93 +6551,218 @@ const SCHED = (() => {
       if (!roomObj) {
         return { ok: false, error: `ไม่พบห้องเรียนที่ตรงกับ "${opts.roomQuery}" ในฐานข้อมูลครับ` };
       }
-      const modCtx = cloneBenchmarkContext({ closedRoomId: roomObj.room_id });
-      const after = solveScheduleInMemory(modCtx, 'hybrid', seed);
-      const diff = diffScheduleSets(_schedules.length > 0 ? _schedules : baseline.schedules, after.schedules);
-      const afterRowsForRoom = after.schedules.filter(s => s.room_id === roomObj.room_id);
-      _pendingWhatIfSchedule = {
-        label: `ปิดห้อง ${roomObj.room_name || roomObj.room_id} (${roomObj.room_id})`,
-        rows: after.schedules,
-        after,
-        diff
-      };
-      return {
-        ok: true,
-        targetType: 'room',
-        targetId: roomObj.room_id,
-        blockedDay: null,
-        blockedPeriods: [],
-        previewRows: afterRowsForRoom,
-        label: _pendingWhatIfSchedule.label,
-        affectedBefore: (_schedules.length > 0 ? _schedules : baseline.schedules).filter(s => s.room_id === roomObj.room_id).length,
-        remainingInBlocked: afterRowsForRoom.length,
-        hardConflicts: after.hardConflicts,
-        overloadConflicts: after.overloadConflicts,
-        movedOrChanged: diff.movedOrChanged,
-        totalBase: diff.totalBase,
-        pctChanged: diff.pctChanged,
-        timeMs: after.timeMs,
-        hash: after.hash
-      };
+      targetType = 'room';
+      targetId = roomObj.room_id;
+      label = `ปิดห้อง ${roomObj.room_name || roomObj.room_id} (${roomObj.room_id})`;
+      modCtx = cloneBenchmarkContext({ closedRoomId: roomObj.room_id });
+      isAffected = s => s.room_id === roomObj.room_id;
+    } else {
+      const q = String(opts.teacherQuery || '').trim().toLowerCase();
+      const teacherObj = _teachers.find(t =>
+        String(t.teacher_id || '').toLowerCase() === q ||
+        String(t.teacher_name || '').toLowerCase().includes(q) ||
+        String(t.teacher_id || '').toLowerCase().includes(q)
+      );
+      if (!teacherObj) {
+        return { ok: false, error: `ไม่พบอาจารย์ที่ตรงกับ "${opts.teacherQuery}" ในฐานข้อมูลครับ` };
+      }
+      const day = opts.day || 'วันอังคาร';
+      const range = opts.range || 'morning';
+      const periods = range === 'morning' ? [1, 2, 3, 4] : (range === 'afternoon' ? [5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
+      const rangeLabel = range === 'morning' ? 'เช้า (คาบ 1–4)' : (range === 'afternoon' ? 'บ่าย (คาบ 5–8)' : 'ทั้งวัน (คาบ 1–8)');
+      const rawTName = String(teacherObj.teacher_name || teacherObj.teacher_id);
+      const displayTName = rawTName.startsWith('ครู') || rawTName.startsWith('อาจารย์') ? rawTName : `ครู ${rawTName}`;
+
+      targetType = 'teacher';
+      targetId = teacherObj.teacher_id;
+      blockedDay = day;
+      blockedPeriods = periods;
+      label = `${displayTName} ลา${day} ${rangeLabel}`;
+      modCtx = cloneBenchmarkContext({ blockTeacher: { teacherId: teacherObj.teacher_id, day, periods } });
+      isAffected = s => s.teacher_id === teacherObj.teacher_id && s.day === day && periods.some(p => p >= s.period_start && p <= s.period_end);
     }
 
-    // Default: teacher_unavail
-    const q = String(opts.teacherQuery || '').trim().toLowerCase();
-    const teacherObj = _teachers.find(t =>
-      String(t.teacher_id || '').toLowerCase() === q ||
-      String(t.teacher_name || '').toLowerCase().includes(q) ||
-      String(t.teacher_id || '').toLowerCase().includes(q)
-    );
-    if (!teacherObj) {
-      return { ok: false, error: `ไม่พบอาจารย์ที่ตรงกับ "${opts.teacherQuery}" ในฐานข้อมูลครับ` };
+    const h = buildCtxHelpers(modCtx);
+    const affectedIndices = [];
+    baseRows.forEach((s, idx) => {
+      if (isAffected(s)) affectedIndices.push(idx);
+    });
+
+    // Build occupancy sets from all UNAFFECTED slots (Minimal Disruption)
+    const occT = new Set();
+    const occR = new Set();
+    const occG = new Set();
+    const affectedSet = new Set(affectedIndices);
+
+    baseRows.forEach((s, idx) => {
+      if (affectedSet.has(idx)) return;
+      for (let p = s.period_start; p <= s.period_end; p++) {
+        if (s.teacher_id) occT.add(`${s.day}_${p}_${s.teacher_id}`);
+        if (s.room_id) occR.add(`${s.day}_${p}_${s.room_id}`);
+        if (s.group_id) occG.add(`${s.day}_${p}_${s.group_id}`);
+      }
+    });
+
+    const isSlotFree = (day, start, end, tId, rId, gId) => {
+      if (tId && h.teacherUnavailableMap.has(tId)) {
+        const unavail = h.teacherUnavailableMap.get(tId);
+        const uList = unavail[day.replace('วัน', '')] || unavail[day];
+        if (Array.isArray(uList)) {
+          for (let p = start; p <= end; p++) if (uList.includes(p)) return false;
+        }
+      }
+      const gBlocked = h.groupBlockedSlots.get(gId);
+      for (let p = start; p <= end; p++) {
+        if (tId && occT.has(`${day}_${p}_${tId}`)) return false;
+        if (rId && occR.has(`${day}_${p}_${rId}`)) return false;
+        if (gId && occG.has(`${day}_${p}_${gId}`)) return false;
+        if (gBlocked && gBlocked.has(`${day}_${p}`)) return false;
+      }
+      return true;
+    };
+
+    const moves = [];
+    const movedKeys = new Set();
+
+    for (const idx of affectedIndices) {
+      const s = baseRows[idx];
+      const dur = Math.max(1, s.period_end - s.period_start + 1);
+      const subj = _subjects.find(x => x.subject_id === s.subject_id);
+      const isLab = (subj && subj.practice > 0) || false;
+      const reqSeats = h.seatsRequired([s.group_id]);
+      const validRooms = h.getStrictCandidateRooms(s.subject_id, isLab, reqSeats);
+      const candRooms = targetType === 'room'
+        ? validRooms.filter(r => r !== targetId)
+        : [s.room_id, ...validRooms.filter(r => r !== s.room_id)];
+
+      let placedNew = null;
+
+      // 1. If room closed, first try keeping the exact same day/period with another room
+      if (targetType === 'room') {
+        for (const rId of candRooms) {
+          if (isSlotFree(s.day, s.period_start, s.period_end, s.teacher_id, rId, s.group_id)) {
+            placedNew = { day: s.day, start: s.period_start, end: s.period_end, room_id: rId, teacher_id: s.teacher_id };
+            break;
+          }
+        }
+      }
+
+      // 2. Try moving to another daytime slot with the same teacher (prefer compact P1/P5)
+      if (!placedNew) {
+        const candidateSlots = h.daytimeSlots
+          .filter(sl => sl.isMorning ? (sl.start + dur - 1 <= 4) : (sl.start + dur - 1 <= 8))
+          .sort((a, b) => {
+            const aFirst = (a.start === 1 || a.start === 5) ? 0 : 1;
+            const bFirst = (b.start === 1 || b.start === 5) ? 0 : 1;
+            if (aFirst !== bFirst) return aFirst - bFirst;
+            return a.start - b.start;
+          });
+
+        for (const sl of candidateSlots) {
+          const st = sl.start, en = st + dur - 1;
+          for (const rId of candRooms) {
+            if (isSlotFree(sl.day, st, en, s.teacher_id, rId, s.group_id)) {
+              placedNew = { day: sl.day, start: st, end: en, room_id: rId, teacher_id: s.teacher_id };
+              break;
+            }
+          }
+          if (placedNew) break;
+        }
+      }
+
+      // 3. Fallback: keep same slot & assign a free qualified substitute teacher
+      if (!placedNew && targetType === 'teacher') {
+        const qTeachers = h.getQualifiedTeachers(s.subject_id).filter(t => t.teacher_id !== s.teacher_id);
+        for (const qt of qTeachers) {
+          if (isSlotFree(s.day, s.period_start, s.period_end, qt.teacher_id, s.room_id, s.group_id)) {
+            placedNew = { day: s.day, start: s.period_start, end: s.period_end, room_id: s.room_id, teacher_id: qt.teacher_id };
+            break;
+          }
+        }
+      }
+
+      if (placedNew) {
+        const oldInfo = {
+          subject_id: s.subject_id,
+          subject_name: subj?.subject_name || s.subject_id,
+          group_id: s.group_id,
+          oldDay: s.day,
+          oldStart: s.period_start,
+          oldEnd: s.period_end,
+          oldRoom: s.room_id,
+          oldTeacher: s.teacher_id,
+          newDay: placedNew.day,
+          newStart: placedNew.start,
+          newEnd: placedNew.end,
+          newRoom: placedNew.room_id,
+          newTeacher: placedNew.teacher_id,
+          resolved: true
+        };
+        s.day = placedNew.day;
+        s.period_start = placedNew.start;
+        s.period_end = placedNew.end;
+        s.room_id = placedNew.room_id;
+        s.teacher_id = placedNew.teacher_id;
+        for (let p = placedNew.start; p <= placedNew.end; p++) {
+          occT.add(`${placedNew.day}_${p}_${placedNew.teacher_id}`);
+          occR.add(`${placedNew.day}_${p}_${placedNew.room_id}`);
+          occG.add(`${placedNew.day}_${p}_${s.group_id}`);
+        }
+        moves.push(oldInfo);
+        movedKeys.add(`${s.day}_${s.period_start}_${s.subject_id}_${s.group_id}`);
+      } else {
+        moves.push({
+          subject_id: s.subject_id,
+          subject_name: subj?.subject_name || s.subject_id,
+          group_id: s.group_id,
+          oldDay: s.day,
+          oldStart: s.period_start,
+          oldEnd: s.period_end,
+          oldRoom: s.room_id,
+          oldTeacher: s.teacher_id,
+          resolved: false
+        });
+      }
     }
-    const day = opts.day || 'วันอังคาร';
-    const range = opts.range || 'morning';
-    const periods = range === 'morning' ? [1, 2, 3, 4] : (range === 'afternoon' ? [5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
-    const rangeLabel = range === 'morning' ? 'เช้า (คาบ 1–4)' : (range === 'afternoon' ? 'บ่าย (คาบ 5–8)' : 'ทั้งวัน (คาบ 1–8)');
 
-    const modCtx = cloneBenchmarkContext({ blockTeacher: { teacherId: teacherObj.teacher_id, day, periods } });
-    const after = solveScheduleInMemory(modCtx, 'hybrid', seed);
-    const refRows = _schedules.length > 0 ? _schedules : baseline.schedules;
-    const diff = diffScheduleSets(refRows, after.schedules);
+    const afterAudit = auditScheduleSnapshot(baseRows, modCtx);
+    const elapsedMs = performance.now() - t0;
+    const previewRows = targetType === 'teacher'
+      ? baseRows.filter(s => s.teacher_id === targetId).map(s => ({
+          ...s,
+          isMovedNew: movedKeys.has(`${s.day}_${s.period_start}_${s.subject_id}_${s.group_id}`)
+        }))
+      : baseRows.filter(s => moves.some(m => m.resolved && m.newDay === s.day && m.newStart === s.period_start && m.group_id === s.group_id)).map(s => ({
+          ...s,
+          isMovedNew: true
+        }));
 
-    const affectedBefore = refRows.filter(s =>
-      s.teacher_id === teacherObj.teacher_id && s.day === day &&
-      periods.some(p => p >= s.period_start && p <= s.period_end)
-    ).length;
-    const remainingInBlocked = after.schedules.filter(s =>
-      s.teacher_id === teacherObj.teacher_id && s.day === day &&
-      periods.some(p => p >= s.period_start && p <= s.period_end)
-    ).length;
-
-    const rawTName = String(teacherObj.teacher_name || teacherObj.teacher_id);
-    const displayTName = rawTName.startsWith('ครู') || rawTName.startsWith('อาจารย์') ? rawTName : `ครู ${rawTName}`;
-    const previewRows = after.schedules.filter(s => s.teacher_id === teacherObj.teacher_id);
+    const remainingInBlocked = baseRows.filter(isAffected).length;
 
     _pendingWhatIfSchedule = {
-      label: `${displayTName} ลา${day} ${rangeLabel}`,
-      rows: after.schedules,
-      after,
-      diff
+      label,
+      rows: baseRows,
+      after: afterAudit
     };
 
     return {
       ok: true,
-      targetType: 'teacher',
-      targetId: teacherObj.teacher_id,
-      blockedDay: day,
-      blockedPeriods: periods,
+      targetType,
+      targetId,
+      blockedDay,
+      blockedPeriods,
       previewRows,
-      label: _pendingWhatIfSchedule.label,
-      affectedBefore,
+      moves,
+      label,
+      affectedBefore: affectedIndices.length,
       remainingInBlocked,
-      hardConflicts: after.hardConflicts,
-      overloadConflicts: after.overloadConflicts,
-      movedOrChanged: diff.movedOrChanged,
-      totalBase: diff.totalBase,
-      pctChanged: diff.pctChanged,
-      timeMs: after.timeMs,
-      hash: after.hash
+      hardConflicts: afterAudit.hardConflicts,
+      overloadConflicts: afterAudit.overloadConflicts,
+      movedOrChanged: moves.filter(m => m.resolved).length,
+      totalBase: baseRows.length,
+      pctChanged: baseRows.length > 0 ? (moves.filter(m => m.resolved).length / baseRows.length) * 100 : 0,
+      timeMs: elapsedMs,
+      hash: afterAudit.hash
     };
   }
 
