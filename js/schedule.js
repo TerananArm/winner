@@ -8414,6 +8414,48 @@ const SCHED = (() => {
       };
     }
 
+    // 3B. Allow-only ("ได้แค่ / เฉพาะ / เท่านั้น") -> convert into ban_slot on the complement periods
+    const onlyMatch = /ได้แค่|เฉพาะ|เท่านั้น|อย่างเดียว/.test(text);
+    if (onlyMatch && !hasNegation) {
+      const day = normalizePolicyDay(text);
+      const rangeM = text.match(/คาบ(?:ที่)?\s*(\d+)\s*(?:-|ถึง|–)\s*(\d+)/);
+      const pList = [...text.matchAll(/คาบ(?:ที่)?\s*(\d+)/g)].map(m => parseInt(m[1], 10)).filter(n => n >= 1 && n <= 10);
+      let allowed = [];
+      if (rangeM) {
+        const a = Math.max(1, Math.min(10, parseInt(rangeM[1], 10)));
+        const b = Math.max(1, Math.min(10, parseInt(rangeM[2], 10)));
+        for (let p = Math.min(a, b); p <= Math.max(a, b); p++) allowed.push(p);
+      } else if (pList.length > 0) {
+        allowed = [...new Set(pList)];
+      } else if (/เช้า/.test(text)) {
+        allowed = [1, 2, 3, 4];
+      } else if (/บ่าย/.test(text)) {
+        allowed = [5, 6, 7, 8];
+      } else if (/เย็น|ค่ำ/.test(text)) {
+        allowed = [9, 10];
+      }
+
+      if (allowed.length > 0 && allowed.length < 10) {
+        const allowedSet = new Set(allowed);
+        const banned = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(p => !allowedSet.has(p));
+        let subjectScope = 'all';
+        if (/ปฏิบัติ|แล็บ|lab/i.test(text)) subjectScope = 'lab';
+        else if (/ทฤษฎี|บรรยาย/i.test(text)) subjectScope = 'theory';
+        const scopeLabel = subjectScope === 'lab' ? 'วิชาปฏิบัติ' : (subjectScope === 'theory' ? 'วิชาทฤษฎี' : 'ทุกรายวิชา');
+        return {
+          id,
+          rawText: text,
+          type: 'ban_slot',
+          day,
+          periods: banned,
+          subjectScope,
+          summary: `จัด${scopeLabel}ใน${day === 'ทั้งหมด' ? 'ทุกวัน' : day} ได้เฉพาะคาบ ${allowed.join(',')} (ห้ามคาบ ${banned.join(',')})`,
+          enabled: true,
+          compiledBy: 'Rule Parser'
+        };
+      }
+    }
+
     // 4. Ban slot rule (requires explicit negation so random text never becomes a ban rule!)
     if (!hasNegation) {
       return {
