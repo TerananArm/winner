@@ -685,7 +685,7 @@ const AI_COPILOT = (() => {
                   <i class="fas fa-bolt"></i> Groq LPU
                 </span>
               </div>
-              <div class="sub"><span class="status-badge"></span> ผู้ช่วยอัจฉริยะสั่งการและตอบคำถามแบบเรียลไทม์</div>
+              <div class="sub">ผู้ช่วยอัจฉริยะจัดการตารางสอนและตอบคำถาม</div>
             </div>
           </div>
           <div class="ai-copilot-header-actions">
@@ -698,37 +698,37 @@ const AI_COPILOT = (() => {
         <!-- Messages Area -->
         <div class="ai-copilot-body" id="aiCopilotMessages"></div>
 
-        <!-- Quick Action Chips -->
+        <!-- Quick Action Chips (Sleek single-row horizontal scroll) -->
         <div class="copilot-chips-wrap">
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')"><i class="fas fa-bolt"></i> จัดตารางสอนให้หน่อย</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')"><i class="fas fa-flask"></i> ทดลอง What-If ครูลา</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')"><i class="fas fa-fire"></i> Heatmap ห้อง/ครู</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')"><i class="fas fa-bolt"></i> จัดตารางสอน</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')"><i class="fas fa-flask"></i> What-If ครูลา</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')"><i class="fas fa-fire"></i> Heatmap</div>
           <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('หาครูสอนแทน')"><i class="fas fa-chalkboard-user"></i> หาครูสอนแทน</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')"><i class="fas fa-magnifying-glass"></i> ตรวจสอบข้อขัดแย้ง & วิธีแก้</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')"><i class="fas fa-chart-column"></i> วิเคราะห์ตารางสอน</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')"><i class="fas fa-magnifying-glass"></i> ตรวจข้อขัดแย้ง</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')"><i class="fas fa-chart-column"></i> วิเคราะห์</div>
           <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('พิมพ์ตารางสอน')"><i class="fas fa-print"></i> พิมพ์ตาราง</div>
         </div>
 
-        <!-- Model Selector Bar (attached to input area) -->
-        <div class="ai-copilot-model-bar">
-          <label for="aiCopilotModelSelect"><i class="fas fa-microchip"></i> โมเดล AI:</label>
-          <select id="aiCopilotModelSelect" class="ai-copilot-model-select" onchange="AI_COPILOT.onModelChange(this.value)">
-            ${AI_MODEL_OPTIONS.map(m => `<option value="${m.id}" ${m.id === _selectedModelId ? 'selected' : ''}>${m.label}</option>`).join('')}
-          </select>
-        </div>
-
-        <!-- Real API Usage & Limit Circular Progress -->
-        <div class="ai-copilot-usage-bar" id="aiCopilotUsageBar">
-          <div class="ai-usage-ring-wrap">
-            <svg class="ai-usage-ring" viewBox="0 0 36 36">
-              <circle class="ai-usage-ring-bg" cx="18" cy="18" r="14"></circle>
-              <circle class="ai-usage-ring-fill" id="aiUsageRingCircle" cx="18" cy="18" r="14"></circle>
-            </svg>
-            <span class="ai-usage-ring-pct" id="aiUsageRingPct">0</span>
+        <!-- Compact Model + Real API Usage Strip -->
+        <div class="ai-copilot-meta-row">
+          <div class="ai-copilot-model-bar">
+            <label for="aiCopilotModelSelect" title="เลือกโมเดล AI"><i class="fas fa-microchip"></i></label>
+            <select id="aiCopilotModelSelect" class="ai-copilot-model-select" onchange="AI_COPILOT.onModelChange(this.value)">
+              ${AI_MODEL_OPTIONS.map(m => `<option value="${m.id}" ${m.id === _selectedModelId ? 'selected' : ''}>${m.label}</option>`).join('')}
+            </select>
           </div>
-          <div class="ai-usage-info">
-            <div class="ai-usage-main" id="aiUsageSummaryText">ยังไม่มียอดใช้งานวันนี้</div>
-            <div class="ai-usage-sub" id="aiUsageSubText">อิงข้อมูลจริงจาก API Response</div>
+          <div class="ai-copilot-usage-bar" id="aiCopilotUsageBar" title="ยอดใช้งานจริงจาก API Response">
+            <div class="ai-usage-ring-wrap">
+              <svg class="ai-usage-ring" viewBox="0 0 36 36">
+                <circle class="ai-usage-ring-bg" cx="18" cy="18" r="14"></circle>
+                <circle class="ai-usage-ring-fill" id="aiUsageRingCircle" cx="18" cy="18" r="14"></circle>
+              </svg>
+              <span class="ai-usage-ring-pct" id="aiUsageRingPct">0</span>
+            </div>
+            <div class="ai-usage-info">
+              <div class="ai-usage-main" id="aiUsageSummaryText">0 tokens</div>
+              <div class="ai-usage-sub" id="aiUsageSubText">อิงข้อมูลจริงจาก API</div>
+            </div>
           </div>
         </div>
 
