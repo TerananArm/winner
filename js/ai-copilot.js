@@ -509,9 +509,10 @@ const AI_COPILOT = (() => {
 
     const hasRealReqLimit = typeof stat.limitRequests === 'number' && stat.limitRequests > 0 && typeof stat.remainingRequests === 'number';
     const hasRealTokLimit = typeof stat.limitTokens === 'number' && stat.limitTokens > 0 && typeof stat.remainingTokens === 'number';
+    const barEl = document.getElementById('aiCopilotUsageBar');
 
     if (hasRealReqLimit || hasRealTokLimit) {
-      // ใช้ตัวเลข Rate Limit จริงจาก API Response Header
+      // ใช้ตัวเลข Rate Limit จริงจาก API Response Header (เต็ม 100% = โควตาหมด)
       const limit = hasRealReqLimit ? stat.limitRequests : stat.limitTokens;
       const remaining = hasRealReqLimit ? stat.remainingRequests : stat.remainingTokens;
       const used = Math.max(0, limit - remaining);
@@ -519,24 +520,30 @@ const AI_COPILOT = (() => {
       const unit = hasRealReqLimit ? 'req' : 'tok';
 
       ringEl.style.strokeDashoffset = `${circumference * (1 - pct / 100)}`;
-      ringEl.style.stroke = pct >= 85 ? '#ef4444' : (pct >= 60 ? '#f59e0b' : '#34d399');
+      ringEl.style.stroke = pct >= 90 ? '#ef4444' : (pct >= 65 ? '#f59e0b' : '#10b981');
       pctEl.textContent = `${pct}%`;
-      textEl.innerHTML = `ใช้ไป <strong>${used.toLocaleString()}</strong> / ลิมิต <strong>${limit.toLocaleString()}</strong> ${unit} · เหลือ <strong>${remaining.toLocaleString()}</strong>`;
       const resetNote = (hasRealReqLimit ? stat.resetRequests : stat.resetTokens) || '';
-      subEl.textContent = `วันนี้เรียกจริง ${stat.requestsToday || 0} ครั้ง · ${(stat.tokensToday || 0).toLocaleString()} tokens${resetNote ? ` · รีเซ็ตใน ${resetNote}` : ''}`;
+      const tip = `ใช้ไป ${used.toLocaleString()} / ${limit.toLocaleString()} ${unit} (${pct}%) · เหลือ ${remaining.toLocaleString()} ${unit}${resetNote ? ` · รีเซ็ตใน ${resetNote}` : ''}`;
+      textEl.textContent = `${pct}%`;
+      subEl.textContent = tip;
+      if (barEl) barEl.title = tip;
     } else if ((stat.requestsToday || 0) > 0) {
-      // API (เช่น Gemini generateContent หรือ CORS) ไม่ส่ง remaining limit header กลับมา -> แสดงค่าจริงที่วัดได้โดยไม่เดา limit
-      ringEl.style.strokeDashoffset = `${circumference * 0.75}`;
-      ringEl.style.stroke = '#38bdf8';
-      pctEl.textContent = `${stat.requestsToday}`;
-      textEl.innerHTML = `ใช้จริงวันนี้ <strong>${(stat.tokensToday || 0).toLocaleString()}</strong> tokens (${stat.requestsToday} ครั้ง)`;
-      subEl.textContent = `ลิมิต & คงเหลือ: API ไม่ส่ง header โควตาคงเหลือกลับมา (ล่าสุด ${stat.lastTokens || 0} tok)`;
+      // API ไม่ส่ง limit header กลับมา -> ไม่เดาเป็น 25% (1/4) คงหลอดที่ 0% และแสดงยอดจริงใน tooltip
+      ringEl.style.strokeDashoffset = `${circumference}`;
+      ringEl.style.stroke = '#94a3b8';
+      pctEl.textContent = '0%';
+      const tip = `ใช้จริงวันนี้ ${(stat.tokensToday || 0).toLocaleString()} tokens (${stat.requestsToday} ครั้ง) · API ไม่ส่งค่าโควตาสูงสุดกลับมา จึงไม่ทราบ % ที่แท้จริง`;
+      textEl.textContent = '0%';
+      subEl.textContent = tip;
+      if (barEl) barEl.title = tip;
     } else {
       ringEl.style.strokeDashoffset = `${circumference}`;
       ringEl.style.stroke = '#64748b';
-      pctEl.textContent = '0';
-      textEl.textContent = 'ยังไม่มียอดใช้งานวันนี้ (อิงข้อมูลจริงจาก API)';
-      subEl.textContent = 'ส่งข้อความเพื่อให้ระบบอ่านค่า usage/limit จริงจาก API';
+      pctEl.textContent = '0%';
+      const tip = 'ยังไม่มียอดใช้งานวันนี้ (จะแสดง % จริงเมื่อ API ส่งค่าโควตากลับมา)';
+      textEl.textContent = '0%';
+      subEl.textContent = tip;
+      if (barEl) barEl.title = tip;
     }
   }
 
