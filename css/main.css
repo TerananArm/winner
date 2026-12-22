@@ -2355,6 +2355,33 @@ body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon { margin: 0; width: 44px
 }
 .toast-fix i { margin-top: 2px; font-size: 11px; color: #fbbf24; flex-shrink: 0; }
 .toast-error::after { animation-duration: 5.2s; }
+
+/* Realtime Live Sync Badge */
+.realtime-live-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1; font-size: 11.5px; font-weight: 600;
+  cursor: pointer; flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.realtime-live-badge:hover { background: rgba(30, 41, 59, 0.85); border-color: rgba(255, 255, 255, 0.28); }
+.realtime-live-badge .rt-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+.realtime-live-badge.is-live { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
+.realtime-live-badge.is-live .rt-dot { background: #10b981; }
+.realtime-live-badge.is-syncing { color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.14); }
+.realtime-live-badge.is-syncing .rt-dot { background: #3b82f6; }
+.realtime-live-badge.is-connecting { color: #fde68a; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.10); }
+.realtime-live-badge.is-connecting .rt-dot { background: #f59e0b; }
+.realtime-live-badge.is-offline { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.10); }
+.realtime-live-badge.is-offline .rt-dot { background: #ef4444; }
+[data-theme="light"] .realtime-live-badge { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+[data-theme="light"] .realtime-live-badge:hover { background: #e2e8f0; }
+[data-theme="light"] .realtime-live-badge.is-live { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+[data-theme="light"] .realtime-live-badge.is-syncing { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+[data-theme="light"] .realtime-live-badge.is-connecting { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+[data-theme="light"] .realtime-live-badge.is-offline { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 .toast-success .toast-icon { background: rgba(16, 185, 129, 0.18); color: #34d399; }
 .toast-success::after { background: #10b981; }
 .toast-error .toast-icon { background: rgba(239, 68, 68, 0.18); color: #f87171; }

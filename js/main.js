@@ -1635,6 +1635,174 @@ const INTERACTIVE_UI = {
   }
 };
 
+// ── Supabase Realtime Auto-Sync (Zero-Refresh Live Updates) ──
+const REALTIME_SYNC = {
+  _channel: null,
+  _timer: null,
+  _refreshing: false,
+  _pending: false,
+  _statusEl: null,
+  _lastSyncAt: 0,
+  _pageConfig() {
+    const page = (typeof getNormalizedCurrentPage === 'function') ? getNormalizedCurrentPage() : 'index.html';
+    const T = window.TABLES || {
+      ROOMS: 'rooms', GROUPS: 'student_groups', TEACHERS: 'teachers',
+      SUBJECTS: 'subjects', SCHEDULES: 'schedules', TEACHING_LOADS: 'teaching_loads',
+      REGISTRATIONS: 'registrations', STUDENTS: 'students', AI_POLICIES: 'ai_policies'
+    };
+    const map = {
+      'index.html': {
+        tables: [T.ROOMS, T.GROUPS, T.TEACHERS, T.SUBJECTS, T.SCHEDULES, T.TEACHING_LOADS, T.REGISTRATIONS, T.STUDENTS],
+        reload: () => (typeof DASH !== 'undefined' && DASH.loadStats) ? DASH.loadStats() : null
+      },
+      'schedule.html': {
+        tables: [T.SCHEDULES, T.ROOMS, T.GROUPS, T.TEACHERS, T.SUBJECTS, T.TEACHING_LOADS, T.REGISTRATIONS, T.STUDENTS, T.AI_POLICIES],
+        reload: () => (typeof SCHED !== 'undefined' && SCHED.loadAllData) ? SCHED.loadAllData() : null
+      },
+      'rooms.html': {
+        tables: [T.ROOMS],
+        reload: () => (typeof ROOMS !== 'undefined' && ROOMS.loadAll) ? ROOMS.loadAll() : null
+      },
+      'groups.html': {
+        tables: [T.GROUPS, T.TEACHERS],
+        reload: async () => {
+          if (typeof GROUPS !== 'undefined') {
+            if (GROUPS.loadAll) await GROUPS.loadAll();
+            if (GROUPS.loadAdvisors) await GROUPS.loadAdvisors();
+          }
+        }
+      },
+      'students.html': {
+        tables: [T.STUDENTS, T.GROUPS],
+        reload: () => (typeof STUDENTS !== 'undefined' && STUDENTS.init) ? STUDENTS.init() : null
+      },
+      'teachers.html': {
+        tables: [T.TEACHERS],
+        reload: () => (typeof TEACHERS !== 'undefined' && TEACHERS.loadAll) ? TEACHERS.loadAll() : null
+      },
+      'subjects.html': {
+        tables: [T.SUBJECTS],
+        reload: () => (typeof SUBJECTS !== 'undefined' && SUBJECTS.loadAll) ? SUBJECTS.loadAll() : null
+      },
+      'teaching-load.html': {
+        tables: [T.TEACHING_LOADS, T.TEACHERS, T.SUBJECTS],
+        reload: () => (typeof TL !== 'undefined' && TL.loadAll) ? TL.loadAll() : null
+      },
+      'registration.html': {
+        tables: [T.REGISTRATIONS, T.SUBJECTS, T.GROUPS],
+        reload: () => (typeof REG !== 'undefined' && REG.loadAll) ? REG.loadAll() : null
+      }
+    };
+    return map[page] || null;
+  },
+  isUserBusy() {
+    const active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+      if (active.id !== 'sched-view-type' && active.id !== 'sched-target-id') return true;
+    }
+    const openModal = document.querySelector('.modal-overlay:not(.hidden)');
+    if (openModal && openModal.id !== 'officialPrintModal' && openModal.id !== 'auditModal') return true;
+    return false;
+  },
+  mountBadge() {
+    const header = document.querySelector('.top-header');
+    if (!header || document.getElementById('realtimeLiveBadge')) return;
+    const badge = document.createElement('button');
+    badge.type = 'button';
+    badge.id = 'realtimeLiveBadge';
+    badge.className = 'realtime-live-badge is-connecting';
+    badge.title = 'กำลังเชื่อมต่ออัปเดตเรียลไทม์ (คลิกเพื่อรีเฟรชข้อมูล)';
+    badge.innerHTML = '<span class="rt-dot"></span><span class="rt-label">Sync...</span>';
+    badge.addEventListener('click', () => this.triggerReload(true));
+    const anchor = header.querySelector('.theme-toggle-btn') || header.querySelector('.auth-header-btn');
+    if (anchor) header.insertBefore(badge, anchor);
+    else header.appendChild(badge);
+    this._statusEl = badge;
+  },
+  setStatus(state) {
+    const el = this._statusEl || document.getElementById('realtimeLiveBadge');
+    if (!el) return;
+    el.classList.remove('is-live', 'is-connecting', 'is-offline', 'is-syncing');
+    el.classList.add(`is-${state}`);
+    const label = el.querySelector('.rt-label');
+    if (!label) return;
+    if (state === 'live') { label.textContent = 'Live'; el.title = 'อัปเดตข้อมูลแบบเรียลไทม์ทำงานอยู่ (คลิกเพื่อซิงค์ทันที)'; }
+    else if (state === 'syncing') { label.textContent = 'อัปเดต...'; el.title = 'กำลังดึงข้อมูลล่าสุด...'; }
+    else if (state === 'offline') { label.textContent = 'Offline'; el.title = 'ขาดการเชื่อมต่อเรียลไทม์ (คลิกเพื่อรีเฟรชข้อมูล)'; }
+    else { label.textContent = 'Sync...'; el.title = 'กำลังเชื่อมต่ออัปเดตเรียลไทม์...'; }
+  },
+  scheduleReload() {
+    if (document.hidden) { this._pending = true; return; }
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.triggerReload(false), 600);
+  },
+  async triggerReload(force = false) {
+    const cfg = this._pageConfig();
+    if (!cfg || !cfg.reload) return;
+    if (!force && this.isUserBusy()) { this._pending = true; return; }
+    if (this._refreshing) { this._pending = true; return; }
+    if (!force && Date.now() - this._lastSyncAt < 1200) {
+      this._pending = true;
+      clearTimeout(this._timer);
+      this._timer = setTimeout(() => this.triggerReload(false), 1200);
+      return;
+    }
+    this._refreshing = true;
+    this._pending = false;
+    this.setStatus('syncing');
+    try {
+      await cfg.reload();
+      this._lastSyncAt = Date.now();
+    } catch (err) {
+      console.warn('Realtime reload warning:', err);
+    } finally {
+      this._refreshing = false;
+      this.setStatus('live');
+      if (this._pending && !document.hidden && !this.isUserBusy()) {
+        this._pending = false;
+        this.scheduleReload();
+      }
+    }
+  },
+  init() {
+    const cfg = this._pageConfig();
+    if (!cfg || !window.db || typeof window.db.channel !== 'function') return;
+    if (this._channel) return;
+    this.mountBadge();
+    const pageSlug = ((typeof getNormalizedCurrentPage === 'function') ? getNormalizedCurrentPage() : 'page').replace(/[^a-z0-9]/gi, '_');
+    const ch = window.db.channel(`edusched_rt_${pageSlug}_${Date.now()}`);
+    cfg.tables.forEach(tbl => {
+      if (!tbl) return;
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: tbl }, () => {
+        this.scheduleReload();
+      });
+    });
+    ch.subscribe((status) => {
+      if (status === 'SUBSCRIBED') this.setStatus('live');
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') this.setStatus('offline');
+      else this.setStatus('connecting');
+    });
+    this._channel = ch;
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this._pending) {
+        this.triggerReload(false);
+      }
+    });
+    document.addEventListener('focusout', () => {
+      if (this._pending && !this.isUserBusy()) {
+        this.scheduleReload();
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      if (this._channel && window.db && window.db.removeChannel) {
+        try { window.db.removeChannel(this._channel); } catch (_) {}
+      }
+    });
+  }
+};
+window.REALTIME_SYNC = REALTIME_SYNC;
+
 // Mount header widgets on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
   THEME.applyTheme();
@@ -1644,4 +1812,5 @@ document.addEventListener('DOMContentLoaded', () => {
   LORDICON_UI.upgradeIcons();
   LORDICON_UI.observeDynamic();
   INTERACTIVE_UI.init();
+  REALTIME_SYNC.init();
 });
