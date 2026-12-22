@@ -1167,9 +1167,11 @@ const SCHED = (() => {
       if (totalConflicts === 0) {
         badgeEl.className = 'conflict-status-badge success';
         badgeEl.innerHTML = '<i class="fas fa-shield-check"></i> ไม่พบข้อขัดแย้ง 100% (Zero Collision Pass)';
+        badgeEl.title = 'ตารางสอนผ่านการตรวจสอบทั้งหมด';
       } else {
         badgeEl.className = 'conflict-status-badge danger';
-        badgeEl.innerHTML = `<i class="fas fa-triangle-exclamation"></i> พบข้อขัดแย้ง ${totalConflicts} จุด (ต้องปรับปรุง)`;
+        badgeEl.innerHTML = `<i class="fas fa-triangle-exclamation"></i> พบข้อขัดแย้ง ${totalConflicts} จุด · คลิกเพื่อดูวิธีแก้`;
+        badgeEl.title = 'คลิกเพื่อดูรายการตารางชนและวิธีแก้ไขสั้นๆ';
       }
     }
 
@@ -1255,6 +1257,13 @@ const SCHED = (() => {
         </div>
       </div>
 
+      ${total > 0 ? `
+        <div style="background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.32); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:#fde68a; line-height:1.5;">
+          <i class="fas fa-lightbulb" style="color:#fbbf24; margin-right:6px;"></i>
+          <strong>วิธีแก้ไขด่วน:</strong> ลากคาบที่ชนไปวางในช่องว่างอื่น, เปลี่ยนห้อง/ครูสอนแทน, ปรับ max_hours ในหน้าอาจารย์ หรือกด “จัดตารางอัตโนมัติ” ใหม่
+        </div>
+      ` : ''}
+
       <div style="display:flex; flex-direction:column; gap:10px;">
         ${checks.map(c => `
           <div style="background:rgba(255,255,255,0.02); border:1px solid ${c.count === 0 ? 'rgba(16,185,129,0.2)' : (c.isWarning ? 'rgba(234,179,8,0.3)' : 'rgba(239,68,68,0.3)')}; border-radius:8px; padding:12px;">
@@ -1274,7 +1283,7 @@ const SCHED = (() => {
                       <i class="fas ${c.isWarning ? 'fa-triangle-exclamation' : 'fa-circle-xmark'}"></i> ${it.reason}
                     </div>
                     ${it.cause ? `<div style="color:#cbd5e1; margin-bottom:4px;"><strong style="color:#94a3b8;"><i class="fas fa-magnifying-glass"></i> สาเหตุที่ขัดแย้ง:</strong> ${it.cause}</div>` : ''}
-                    ${it.suggestion ? `<div style="color:#a7f3d0; background:rgba(16,185,129,0.08); border-left:3px solid #10b981; padding:6px 10px; border-radius:4px; margin-top:6px;"><strong><i class="fas fa-lightbulb"></i> วิธีแก้ไขที่แนะนำ:</strong> ${it.suggestion}</div>` : ''}
+                    <div style="color:#a7f3d0; background:rgba(16,185,129,0.08); border-left:3px solid #10b981; padding:6px 10px; border-radius:4px; margin-top:6px;"><strong><i class="fas fa-lightbulb"></i> วิธีแก้ไขที่แนะนำ:</strong> ${it.suggestion || 'ย้ายคาบนี้ไปช่วงเวลาที่ว่าง หรือตรวจสอบข้อมูลครู/ห้องในระบบ'}</div>
                   </div>
                 `).join('')}
               </div>
@@ -2853,7 +2862,8 @@ const SCHED = (() => {
           type: 'ครูสอนซ้ำซ้อน',
           icon: 'fa-user-tie',
           title: `อาจารย์ ${tObj?.teacher_name || slot.teacher_id} มีตารางสอนซ้อน`,
-          detail: `ติดสอนวิชา "${sObj?.subject_name || s.subject_id}" ให้กลุ่ม "${gObj?.group_name || s.group_id}" ใน ${targetDay} คาบ ${s.period_start}-${s.period_end}`
+          detail: `ติดสอนวิชา "${sObj?.subject_name || s.subject_id}" ให้กลุ่ม "${gObj?.group_name || s.group_id}" ใน ${targetDay} คาบ ${s.period_start}-${s.period_end}`,
+          fix: 'ย้ายไปคาบที่ครูว่าง หรือเปลี่ยนครูสอนแทน'
         });
       });
 
@@ -2871,7 +2881,8 @@ const SCHED = (() => {
                 type: 'เวลาไม่สะดวกของครู',
                 icon: 'fa-calendar-xmark',
                 title: `อาจารย์ ${t.teacher_name || slot.teacher_id} ระบุเวลาไม่สะดวก`,
-                detail: `อาจารย์ได้กำหนดเวลาไม่สะดวกสอนใน ${targetDay} คาบ ${p}`
+                detail: `อาจารย์ได้กำหนดเวลาไม่สะดวกสอนใน ${targetDay} คาบ ${p}`,
+                fix: 'ย้ายไปวัน/คาบอื่น หรือปรับเวลาไม่สะดวกในหน้าอาจารย์'
               });
               break;
             }
@@ -2899,7 +2910,8 @@ const SCHED = (() => {
           type: 'ห้องเรียนชนกัน',
           icon: 'fa-door-open',
           title: `ห้อง ${rObj?.room_name || slot.room_id} ถูกใช้งานซ้อน`,
-          detail: `ห้องนี้มีวิชา "${sObj?.subject_name || s.subject_id}" ของกลุ่ม "${gObj?.group_name || s.group_id}" ใน ${targetDay} คาบ ${s.period_start}-${s.period_end}`
+          detail: `ห้องนี้มีวิชา "${sObj?.subject_name || s.subject_id}" ของกลุ่ม "${gObj?.group_name || s.group_id}" ใน ${targetDay} คาบ ${s.period_start}-${s.period_end}`,
+          fix: 'ย้ายไปคาบอื่น หรือเปลี่ยนไปใช้ห้องว่างอื่น'
         });
       });
     }
@@ -2922,7 +2934,8 @@ const SCHED = (() => {
           type: 'กลุ่มเรียนชนกัน',
           icon: 'fa-users',
           title: `กลุ่มเรียน ${gObj?.group_name || slot.group_id} มีเรียนวิชาอื่น`,
-          detail: `กลุ่มเรียนมีตารางเรียนวิชา "${sObj?.subject_name || s.subject_id}" ใน ${targetDay} คาบ ${s.period_start}-${s.period_end}`
+          detail: `กลุ่มเรียนมีตารางเรียนวิชา "${sObj?.subject_name || s.subject_id}" ใน ${targetDay} คาบ ${s.period_start}-${s.period_end}`,
+          fix: 'เลือกวัน/คาบว่างอื่นของกลุ่มเรียนนี้'
         });
       });
     }
@@ -2989,7 +3002,7 @@ const SCHED = (() => {
     const infoEl = document.getElementById('dragConflictInfo');
     const listEl = document.getElementById('dragConflictList');
     if (!modal || !infoEl || !listEl) {
-      const conflictMsg = plan.conflicts.map(c => `• ${c.type}: ${c.detail}`).join('\n');
+      const conflictMsg = plan.conflicts.map(c => `• ${c.type}: ${c.detail}${c.fix ? `\n  วิธีแก้: ${c.fix}` : ''}`).join('\n');
       const proceed = confirm(`ตรวจพบข้อขัดแย้งในการย้ายคาบเรียน:\n\n${conflictMsg}\n\nคุณต้องการยืนยันการย้ายต่อไปหรือไม่?`);
       if (proceed) {
         executeMoveSlot(plan.slot, plan.targetDay, plan.targetPeriod, plan.newPeriodEnd);
@@ -3025,6 +3038,7 @@ const SCHED = (() => {
         <div style="flex:1;">
           <div class="c-title">${c.title}</div>
           <div class="c-detail">${c.detail}</div>
+          ${c.fix ? `<div style="margin-top:5px; font-size:11.5px; color:#fde68a; background:rgba(245,158,11,0.12); border-left:3px solid #f59e0b; padding:4px 8px; border-radius:4px;"><i class="fas fa-lightbulb" style="color:#fbbf24; margin-right:4px;"></i><strong>วิธีแก้:</strong> ${c.fix}</div>` : ''}
         </div>
       </div>
     `).join('');
