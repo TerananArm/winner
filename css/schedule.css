@@ -3048,6 +3048,16 @@
   flex-shrink: 0 !important;
 }
 
+[data-theme="light"] .print-preview-modal-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+[data-theme="light"] .print-preview-modal-header .modal-title,
+[data-theme="light"] .print-preview-modal-header h3 {
+  color: #0f172a !important;
+}
+
 .print-preview-modal-body {
   padding: 18px !important;
   overflow-y: auto !important;
