@@ -6519,6 +6519,476 @@ const SCHED = (() => {
     }
   }
 
+  // ── 1. Chat What-If Simulation & 1-Click Apply to Supabase ──
+  let _pendingWhatIfSchedule = null;
+
+  async function simulateWhatIfFromChat(opts = {}) {
+    if (_groups.length === 0 || _teachers.length === 0 || _rooms.length === 0 || _registrations.length === 0) {
+      await loadAllData();
+    }
+    const seed = parseInt(document.getElementById('sched-seed')?.value, 10) || 1;
+    const baseCtx = cloneBenchmarkContext();
+    const baseline = solveScheduleInMemory(baseCtx, 'hybrid', seed);
+
+    if (opts.type === 'room_closed') {
+      const q = String(opts.roomQuery || '').trim().toLowerCase();
+      const roomObj = _rooms.find(r =>
+        String(r.room_id || '').toLowerCase() === q ||
+        String(r.room_name || '').toLowerCase().includes(q) ||
+        String(r.room_id || '').toLowerCase().includes(q)
+      );
+      if (!roomObj) {
+        return { ok: false, error: `ไม่พบห้องเรียนที่ตรงกับ "${opts.roomQuery}" ในฐานข้อมูลครับ` };
+      }
+      const modCtx = cloneBenchmarkContext({ closedRoomId: roomObj.room_id });
+      const after = solveScheduleInMemory(modCtx, 'hybrid', seed);
+      const diff = diffScheduleSets(_schedules.length > 0 ? _schedules : baseline.schedules, after.schedules);
+      _pendingWhatIfSchedule = {
+        label: `ปิดห้อง ${roomObj.room_name || roomObj.room_id} (${roomObj.room_id})`,
+        rows: after.schedules,
+        after,
+        diff
+      };
+      return {
+        ok: true,
+        label: _pendingWhatIfSchedule.label,
+        affectedBefore: (_schedules.length > 0 ? _schedules : baseline.schedules).filter(s => s.room_id === roomObj.room_id).length,
+        remainingInBlocked: after.schedules.filter(s => s.room_id === roomObj.room_id).length,
+        hardConflicts: after.hardConflicts,
+        overloadConflicts: after.overloadConflicts,
+        movedOrChanged: diff.movedOrChanged,
+        totalBase: diff.totalBase,
+        pctChanged: diff.pctChanged,
+        timeMs: after.timeMs,
+        hash: after.hash
+      };
+    }
+
+    // Default: teacher_unavail
+    const q = String(opts.teacherQuery || '').trim().toLowerCase();
+    const teacherObj = _teachers.find(t =>
+      String(t.teacher_id || '').toLowerCase() === q ||
+      String(t.teacher_name || '').toLowerCase().includes(q) ||
+      String(t.teacher_id || '').toLowerCase().includes(q)
+    );
+    if (!teacherObj) {
+      return { ok: false, error: `ไม่พบอาจารย์ที่ตรงกับ "${opts.teacherQuery}" ในฐานข้อมูลครับ` };
+    }
+    const day = opts.day || 'วันอังคาร';
+    const range = opts.range || 'morning';
+    const periods = range === 'morning' ? [1, 2, 3, 4] : (range === 'afternoon' ? [5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
+    const rangeLabel = range === 'morning' ? 'เช้า (คาบ 1–4)' : (range === 'afternoon' ? 'บ่าย (คาบ 5–8)' : 'ทั้งวัน (คาบ 1–8)');
+
+    const modCtx = cloneBenchmarkContext({ blockTeacher: { teacherId: teacherObj.teacher_id, day, periods } });
+    const after = solveScheduleInMemory(modCtx, 'hybrid', seed);
+    const refRows = _schedules.length > 0 ? _schedules : baseline.schedules;
+    const diff = diffScheduleSets(refRows, after.schedules);
+
+    const affectedBefore = refRows.filter(s =>
+      s.teacher_id === teacherObj.teacher_id && s.day === day &&
+      periods.some(p => p >= s.period_start && p <= s.period_end)
+    ).length;
+    const remainingInBlocked = after.schedules.filter(s =>
+      s.teacher_id === teacherObj.teacher_id && s.day === day &&
+      periods.some(p => p >= s.period_start && p <= s.period_end)
+    ).length;
+
+    _pendingWhatIfSchedule = {
+      label: `ครู ${teacherObj.teacher_name || teacherObj.teacher_id} ลา${day} ${rangeLabel}`,
+      rows: after.schedules,
+      after,
+      diff
+    };
+
+    return {
+      ok: true,
+      label: _pendingWhatIfSchedule.label,
+      affectedBefore,
+      remainingInBlocked,
+      hardConflicts: after.hardConflicts,
+      overloadConflicts: after.overloadConflicts,
+      movedOrChanged: diff.movedOrChanged,
+      totalBase: diff.totalBase,
+      pctChanged: diff.pctChanged,
+      timeMs: after.timeMs,
+      hash: after.hash
+    };
+  }
+
+  async function applyPendingWhatIfSchedule() {
+    const isAdmin = (window.AUTH && window.AUTH.getUser && window.AUTH.getUser().role === 'admin');
+    if (!isAdmin) {
+      showToast('warning', 'ไม่มีสิทธิ์ดำเนินการ', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถบันทึกตารางสอนได้');
+      return { ok: false, error: 'ไม่มีสิทธิ์ดำเนินการ' };
+    }
+    if (!_pendingWhatIfSchedule || !_pendingWhatIfSchedule.rows || _pendingWhatIfSchedule.rows.length === 0) {
+      showToast('warning', 'ไม่มีตารางจำลองรอการยืนยัน', 'กรุณาสั่งจำลอง What-If ใหม่อีกครั้ง');
+      return { ok: false, error: 'ไม่มีตารางจำลองรอการยืนยัน' };
+    }
+
+    try {
+      const validSubjs = new Set(_subjects.map(s => s.subject_id));
+      const validTeachers = new Set(_teachers.map(t => t.teacher_id));
+      const validRooms = new Set(_rooms.map(r => r.room_id));
+      const validGroups = new Set(_groups.map(g => g.group_id));
+
+      const cleanBatch = _pendingWhatIfSchedule.rows
+        .filter(s => validSubjs.has(s.subject_id) && validTeachers.has(s.teacher_id) && validRooms.has(s.room_id) && validGroups.has(s.group_id))
+        .map(s => ({
+          subject_id: s.subject_id,
+          teacher_id: s.teacher_id,
+          room_id: s.room_id,
+          group_id: s.group_id,
+          day: s.day,
+          period_start: s.period_start,
+          period_end: s.period_end,
+          semester: '1',
+          academic_year: '2568'
+        }));
+
+      const { error: delErr } = await db.from(TABLES.SCHEDULES).delete().neq('id', 0);
+      if (delErr) throw delErr;
+
+      const CHUNK_SIZE = 500;
+      for (let i = 0; i < cleanBatch.length; i += CHUNK_SIZE) {
+        const chunk = cleanBatch.slice(i, i + CHUNK_SIZE);
+        const { error: insErr } = await db.from(TABLES.SCHEDULES).insert(chunk);
+        if (insErr) throw insErr;
+      }
+
+      const appliedLabel = _pendingWhatIfSchedule.label;
+      _pendingWhatIfSchedule = null;
+      await loadAllData();
+      render();
+      showToast('success', 'บันทึกตารางจำลองเรียบร้อยแล้ว', `นำตาราง "${appliedLabel}" ลงฐานข้อมูลจริงแล้ว`);
+      return { ok: true, label: appliedLabel, count: cleanBatch.length };
+    } catch (err) {
+      showToast('error', 'บันทึกตารางจำลองไม่สำเร็จ', err.message || 'เกิดข้อผิดพลาด');
+      return { ok: false, error: err.message };
+    }
+  }
+
+  // ── 2. Room & Teacher Daily Heatmap (Real Supabase Data) ────
+  async function openHeatmapModal() {
+    const modal = document.getElementById('heatmapModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    if (_groups.length === 0 || _rooms.length === 0 || _teachers.length === 0) {
+      await loadAllData();
+    }
+    renderHeatmapData();
+  }
+
+  function closeHeatmapModal() {
+    const modal = document.getElementById('heatmapModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function switchHeatmapTab(tab) {
+    document.querySelectorAll('.heatmap-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.getElementById('heatmapTab-rooms')?.classList.toggle('hidden', tab !== 'rooms');
+    document.getElementById('heatmapTab-teachers')?.classList.toggle('hidden', tab !== 'teachers');
+  }
+
+  function renderHeatmapData() {
+    const roomGridEl = document.getElementById('heatmapRoomGrid');
+    const teacherGridEl = document.getElementById('heatmapTeacherGrid');
+    const summaryEl = document.getElementById('heatmapSummaryChips');
+    const totalRooms = Math.max(1, (_rooms || []).length);
+
+    // Room occupancy per (day, period 1..10)
+    const slotRooms = new Map();
+    (_schedules || []).forEach(s => {
+      for (let p = s.period_start; p <= s.period_end; p++) {
+        const key = `${s.day}_${p}`;
+        if (!slotRooms.has(key)) slotRooms.set(key, new Set());
+        if (s.room_id) slotRooms.get(key).add(s.room_id);
+      }
+    });
+
+    const periods = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let peakSlot = { label: '-', pct: -1 };
+    let bestFreeSlot = { label: '-', pct: 101, freeRooms: 0 };
+
+    const cellTone = pct => {
+      if (pct === 0) return 'hm-free';
+      if (pct <= 35) return 'hm-low';
+      if (pct <= 70) return 'hm-mid';
+      return 'hm-high';
+    };
+
+    if (roomGridEl) {
+      roomGridEl.innerHTML = `
+        <table class="heatmap-table">
+          <thead>
+            <tr>
+              <th>วัน / คาบ</th>
+              ${periods.map(p => `<th>คาบ ${p}<br/><small>${p <= 4 ? `${7 + p}:00` : `${8 + p}:00`}</small></th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${DAYS.map(day => `
+              <tr>
+                <td class="hm-day">${day}</td>
+                ${periods.map(p => {
+                  const used = slotRooms.get(`${day}_${p}`)?.size || 0;
+                  const pct = Math.round((used / totalRooms) * 100);
+                  const free = Math.max(0, totalRooms - used);
+                  if (p <= 8) {
+                    if (pct > peakSlot.pct) peakSlot = { label: `${day} คาบ ${p}`, pct, used };
+                    if (pct < bestFreeSlot.pct) bestFreeSlot = { label: `${day} คาบ ${p}`, pct, freeRooms: free };
+                  }
+                  return `
+                    <td class="hm-cell ${cellTone(pct)}" title="${day} คาบ ${p}: ใช้ ${used}/${totalRooms} ห้อง (ว่าง ${free} ห้อง)">
+                      <div class="hm-pct">${pct}%</div>
+                      <div class="hm-sub">${used}/${totalRooms}</div>
+                    </td>
+                  `;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="bench-meta-chip"><i class="fas fa-fire" style="color:#f87171;"></i> ช่วงหนาแน่นสุด: <strong>${peakSlot.label} (${peakSlot.pct}%)</strong></div>
+        <div class="bench-meta-chip"><i class="fas fa-leaf" style="color:#34d399;"></i> ช่วงว่างสุด (เหมาะจัดสอบ/ซ่อมเสริม): <strong>${bestFreeSlot.label} (ว่าง ${bestFreeSlot.freeRooms} ห้อง)</strong></div>
+        <div class="bench-meta-chip"><i class="fas fa-door-open"></i> ห้องเรียนทั้งหมดในระบบ: <strong>${_rooms.length} ห้อง</strong></div>
+      `;
+    }
+
+    if (teacherGridEl) {
+      const teacherRows = (_teachers || []).map(t => {
+        const dayCount = {};
+        DAYS.forEach(d => { dayCount[d] = 0; });
+        let total = 0;
+        (_schedules || []).forEach(s => {
+          if (s.teacher_id !== t.teacher_id || s.subject_id === 'HOMEROOM') return;
+          const dur = Math.max(1, s.period_end - s.period_start + 1);
+          if (dayCount[s.day] !== undefined) dayCount[s.day] += dur;
+          total += dur;
+        });
+        const maxH = parseInt(t.max_hours, 10) || 20;
+        return { t, dayCount, total, maxH };
+      }).sort((a, b) => b.total - a.total);
+
+      teacherGridEl.innerHTML = `
+        <table class="heatmap-table">
+          <thead>
+            <tr>
+              <th style="text-align:left;">อาจารย์</th>
+              ${DAYS.map(d => `<th>${d.replace('วัน', '')}</th>`).join('')}
+              <th>รวม / เพดาน</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${teacherRows.map(({ t, dayCount, total, maxH }) => {
+              const totalPct = Math.round((total / Math.max(1, maxH)) * 100);
+              return `
+                <tr>
+                  <td class="hm-day" style="text-align:left;">${t.teacher_name || t.teacher_id} <small style="opacity:0.7;">(${t.teacher_id})</small></td>
+                  ${DAYS.map(d => {
+                    const h = dayCount[d];
+                    const cls = h === 0 ? 'hm-free' : (h <= 3 ? 'hm-low' : (h <= 5 ? 'hm-mid' : 'hm-high'));
+                    return `<td class="hm-cell ${cls}"><div class="hm-pct">${h}</div><div class="hm-sub">ชม.</div></td>`;
+                  }).join('')}
+                  <td class="hm-cell ${total > maxH ? 'hm-high' : (total >= 12 ? 'hm-low' : 'hm-mid')}">
+                    <div class="hm-pct">${total} / ${maxH}</div>
+                    <div class="hm-sub">${totalPct}%</div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+  }
+
+  // ── 3. Smart Substitute Finder (แจ้งลา & หาครูสอนแทนอัตโนมัติ) ──
+  async function openSubstituteModal() {
+    const modal = document.getElementById('substituteModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    if (_teachers.length === 0 || _schedules.length === 0) {
+      await loadAllData();
+    }
+    const sel = document.getElementById('subTeacherSelect');
+    if (sel) {
+      sel.innerHTML = (_teachers || []).map(t =>
+        `<option value="${t.teacher_id}">${t.teacher_name || t.teacher_id} (${t.teacher_id})</option>`
+      ).join('');
+    }
+    findSubstituteTeachers();
+  }
+
+  function closeSubstituteModal() {
+    const modal = document.getElementById('substituteModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function getTeacherDeptSetForSub(teacher) {
+    const depts = new Set();
+    const deptStr = String(teacher?.department || teacher?.major || teacher?.role || '').toLowerCase();
+    if (deptStr.includes('ยนต์') || deptStr.includes('auto')) depts.add('auto');
+    if (deptStr.includes('ไฟ') || deptStr.includes('elec')) depts.add('elec');
+    if (deptStr.includes('คอม') || deptStr.includes('com') || deptStr.includes('สารสนเทศ') || deptStr.includes('it')) depts.add('com');
+    if (deptStr.includes('สามัญ') || deptStr.includes('ทั่วไป') || deptStr.includes('ภาษา') || deptStr.includes('general')) depts.add('general');
+    (_teachingLoads || []).forEach(tl => {
+      if (tl.teacher_id !== teacher?.teacher_id) return;
+      const sid = String(tl.subject_id || '');
+      if (/^(20101|20102|30101|30102)/.test(sid)) depts.add('auto');
+      else if (/^(20104|20105|30104|30105)/.test(sid)) depts.add('elec');
+      else if (/^(20204|20206|30204|30206|20901|30901)/.test(sid)) depts.add('com');
+      else if (/^(20000|30000)/.test(sid)) depts.add('general');
+    });
+    return depts;
+  }
+
+  function getSubjectDeptForSub(subjectId) {
+    const sid = String(subjectId || '');
+    if (/^(20101|20102|30101|30102)/.test(sid)) return 'auto';
+    if (/^(20104|20105|30104|30105)/.test(sid)) return 'elec';
+    if (/^(20204|20206|30204|30206|20901|30901)/.test(sid)) return 'com';
+    if (/^(20000|30000)/.test(sid)) return 'general';
+    return 'other';
+  }
+
+  function findSubstituteTeachers() {
+    const teacherId = document.getElementById('subTeacherSelect')?.value;
+    const day = document.getElementById('subDaySelect')?.value || 'วันอังคาร';
+    const range = document.getElementById('subRangeSelect')?.value || 'morning';
+    const outEl = document.getElementById('subResultsContainer');
+    if (!outEl || !teacherId) return;
+
+    const periods = range === 'morning' ? [1, 2, 3, 4] : (range === 'afternoon' ? [5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const affected = (_schedules || []).filter(s =>
+      s.teacher_id === teacherId &&
+      s.day === day &&
+      periods.some(p => p >= s.period_start && p <= s.period_end)
+    ).sort((a, b) => a.period_start - b.period_start);
+
+    if (affected.length === 0) {
+      outEl.innerHTML = `<div class="whatif-note" style="padding:14px; text-align:center;">อาจารย์ท่านนี้ไม่มีคาบสอนใน${day} ช่วงที่เลือกครับ (ไม่ต้องหาครูสอนแทน)</div>`;
+      return;
+    }
+
+    // Current weekly load per teacher
+    const teacherLoad = {};
+    (_schedules || []).forEach(s => {
+      if (!s.teacher_id || s.subject_id === 'HOMEROOM') return;
+      teacherLoad[s.teacher_id] = (teacherLoad[s.teacher_id] || 0) + Math.max(1, s.period_end - s.period_start + 1);
+    });
+
+    outEl.innerHTML = affected.map(slot => {
+      const subj = _subjects.find(x => x.subject_id === slot.subject_id);
+      const grp = _groups.find(x => x.group_id === slot.group_id);
+      const dur = Math.max(1, slot.period_end - slot.period_start + 1);
+      const targetDept = getSubjectDeptForSub(slot.subject_id);
+
+      const candidates = (_teachers || [])
+        .filter(t => t.teacher_id !== teacherId)
+        .map(t => {
+          // 1. Check busy in _schedules
+          const busy = (_schedules || []).some(s =>
+            s.teacher_id === t.teacher_id &&
+            s.day === slot.day &&
+            Math.max(s.period_start, slot.period_start) <= Math.min(s.period_end, slot.period_end)
+          );
+          if (busy) return null;
+
+          // 2. Check unavailable_time
+          let unavailHit = false;
+          if (t.unavailable_time && t.unavailable_time !== 'ไม่มี') {
+            try {
+              const obj = typeof t.unavailable_time === 'string' ? JSON.parse(t.unavailable_time) : t.unavailable_time;
+              const uList = obj?.[slot.day.replace('วัน', '')] || obj?.[slot.day];
+              if (Array.isArray(uList)) {
+                for (let p = slot.period_start; p <= slot.period_end; p++) {
+                  if (uList.includes(p)) { unavailHit = true; break; }
+                }
+              }
+            } catch (e) {}
+          }
+          if (unavailHit) return null;
+
+          const curH = teacherLoad[t.teacher_id] || 0;
+          const maxH = parseInt(t.max_hours, 10) || 20;
+          const remaining = maxH - curH;
+          if (remaining < dur) return null;
+
+          const directLoad = (_teachingLoads || []).some(tl => tl.teacher_id === t.teacher_id && tl.subject_id === slot.subject_id);
+          const sameDept = targetDept !== 'other' && getTeacherDeptSetForSub(t).has(targetDept);
+          const score = (directLoad ? 100 : 0) + (sameDept ? 50 : 0) + remaining;
+
+          return { t, curH, maxH, remaining, directLoad, sameDept, score };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+      return `
+        <div class="sub-slot-card">
+          <div class="sub-slot-header">
+            <div>
+              <strong>${slot.subject_id}</strong> — ${subj?.subject_name || ''}
+              <div class="sub-slot-meta">${slot.day} คาบ ${slot.period_start}–${slot.period_end} · กลุ่ม ${grp?.group_name || slot.group_id} · ห้อง ${slot.room_id}</div>
+            </div>
+            <span class="bench-meta-chip">${dur} คาบ</span>
+          </div>
+          ${candidates.length === 0
+            ? `<div style="color:#f87171; font-size:12px; margin-top:8px;">ไม่พบครูที่ว่างและชั่วโมงไม่เกินเพดานในช่วงเวลานี้</div>`
+            : `<div class="sub-cands-list">
+                ${candidates.map(c => `
+                  <div class="sub-cand-row">
+                    <div>
+                      <strong>${c.t.teacher_name || c.t.teacher_id}</strong> <small>(${c.t.teacher_id})</small>
+                      <span class="sub-tag ${c.sameDept || c.directLoad ? 'match' : 'other'}">
+                        ${c.directLoad ? 'เคยสอนวิชานี้' : (c.sameDept ? 'สาขาเดียวกัน' : 'สาขาอื่นที่ว่าง')}
+                      </span>
+                      <div class="sub-cand-load">ภาระปัจจุบัน ${c.curH}/${c.maxH} ชม. (เหลือโควตา ${c.remaining} ชม.)</div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-xs" onclick="SCHED.assignSubstituteTeacher(${slot.id}, '${c.t.teacher_id}')">
+                      <i class="fas fa-user-check"></i> มอบหมายสอนแทน
+                    </button>
+                  </div>
+                `).join('')}
+              </div>`
+          }
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function assignSubstituteTeacher(scheduleId, newTeacherId) {
+    const isAdmin = (window.AUTH && window.AUTH.getUser && window.AUTH.getUser().role === 'admin');
+    if (!isAdmin) {
+      showToast('warning', 'ไม่มีสิทธิ์ดำเนินการ', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถมอบหมายครูสอนแทนได้');
+      return;
+    }
+    const slot = _schedules.find(s => s.id === scheduleId);
+    const newTeacher = _teachers.find(t => t.teacher_id === newTeacherId);
+    if (!slot || !newTeacher) return;
+
+    try {
+      const { error } = await db
+        .from(TABLES.SCHEDULES)
+        .update({ teacher_id: newTeacherId })
+        .eq('id', scheduleId);
+      if (error) throw error;
+
+      slot.teacher_id = newTeacherId;
+      render();
+      findSubstituteTeachers();
+      showToast('success', 'มอบหมายครูสอนแทนสำเร็จ', `เปลี่ยนผู้สอนคาบ ${slot.day} คาบ ${slot.period_start}–${slot.period_end} เป็น ${newTeacher.teacher_name || newTeacherId} เรียบร้อยแล้ว`);
+    } catch (err) {
+      showToast('error', 'มอบหมายครูสอนแทนไม่สำเร็จ', err.message || 'ลองใหม่อีกครั้ง');
+    }
+  }
+
   async function runNationalStressTest() {
     const btn = document.getElementById('btnRunStressTest');
     const timeVal = document.getElementById('stressTimeVal');
@@ -7057,6 +7527,15 @@ const SCHED = (() => {
     exportBenchmarkCSV,
     exportBenchmarkJSON,
     runWhatIfScenario,
+    simulateWhatIfFromChat,
+    applyPendingWhatIfSchedule,
+    openHeatmapModal,
+    closeHeatmapModal,
+    switchHeatmapTab,
+    openSubstituteModal,
+    closeSubstituteModal,
+    findSubstituteTeachers,
+    assignSubstituteTeacher,
     updateManualSpeedupComparison,
     openPresentationModal,
     closePresentationModal,

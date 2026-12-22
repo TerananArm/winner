@@ -283,6 +283,14 @@
                 style="font-family:monospace; color:#38bdf8;">รอการตรวจสอบ</strong></span>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-xs" onclick="SCHED.openHeatmapModal()"
+              title="ดู Heatmap ความหนาแน่นการใช้ห้องและภาระงานครูรายวัน">
+              <i class="fas fa-fire" style="color:#f97316;"></i> Heatmap ห้อง/ครู
+            </button>
+            <button class="btn btn-ghost btn-xs admin-only" onclick="SCHED.openSubstituteModal()"
+              title="แจ้งลาและค้นหาครูสอนแทนที่ว่างและตรงสาขาอัตโนมัติ">
+              <i class="fas fa-user-nurse" style="color:#22d3ee;"></i> แจ้งลา / หาครูสอนแทน
+            </button>
             <button class="btn btn-ghost btn-xs" onclick="SCHED.openPriorityModal()"
               title="ดูปัจจัยและลำดับความสำคัญ 5 ระดับในการจัดตาราง (เกณฑ์ 3.5.3 A)">
               <i class="fas fa-layer-group" style="color:#fbbf24;"></i> ปัจจัย & ลำดับความสำคัญ
@@ -1279,6 +1287,104 @@
 
       <div class="modal-footer" style="margin-top:14px;">
         <button type="button" class="btn btn-ghost" onclick="SCHED.closeBenchmarkModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Room & Teacher Heatmap (Real Supabase Data) ── -->
+  <div class="modal-overlay hidden" id="heatmapModal">
+    <div class="modal bench-modal-dialog" style="max-width: 980px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#fb923c; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-fire"></i> Heatmap การใช้ห้องเรียนและภาระงานครูรายวัน
+          </div>
+          <div class="bench-subtitle">
+            คำนวณสดจากตารางสอนจริงในฐานข้อมูล เพื่อช่วยวางแผนเปิดรายวิชา จัดสอบ หรือซ่อมเสริม
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeHeatmapModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div id="heatmapSummaryChips" class="bench-meta-row"></div>
+
+      <div class="bench-tabs">
+        <button type="button" class="bench-tab-btn heatmap-tab-btn active" data-tab="rooms" onclick="SCHED.switchHeatmapTab('rooms')">
+          <i class="fas fa-door-open"></i> ความหนาแน่นการใช้ห้องรายคาบ
+        </button>
+        <button type="button" class="bench-tab-btn heatmap-tab-btn" data-tab="teachers" onclick="SCHED.switchHeatmapTab('teachers')">
+          <i class="fas fa-chalkboard-user"></i> ภาระงานครูรายวัน
+        </button>
+      </div>
+
+      <div id="heatmapTab-rooms" class="bench-table-wrap">
+        <div id="heatmapRoomGrid"></div>
+      </div>
+
+      <div id="heatmapTab-teachers" class="bench-table-wrap hidden">
+        <div id="heatmapTeacherGrid"></div>
+      </div>
+
+      <div class="heatmap-legend">
+        <span><i class="hm-dot hm-free"></i> ว่าง 0% (เหมาะจัดสอบ/ซ่อมเสริม)</span>
+        <span><i class="hm-dot hm-low"></i> หนาแน่นน้อย (1–35%)</span>
+        <span><i class="hm-dot hm-mid"></i> ปานกลาง (36–70%)</span>
+        <span><i class="hm-dot hm-high"></i> หนาแน่นสูง (&gt;70%)</span>
+      </div>
+
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closeHeatmapModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Smart Substitute Finder (แจ้งลา & หาครูสอนแทนอัตโนมัติ) ── -->
+  <div class="modal-overlay hidden" id="substituteModal">
+    <div class="modal bench-modal-dialog" style="max-width: 820px;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="color:#22d3ee; display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-user-nurse"></i> แจ้งลา &amp; หาครูสอนแทนอัตโนมัติ (Smart Substitute Finder)
+          </div>
+          <div class="bench-subtitle">
+            คัดกรองเฉพาะครูที่ว่างตรงคาบ ไม่ติดเวลาห้ามสอน ตรงสาขาวิชา และชั่วโมงสอนไม่เกินเพดาน max_hours
+          </div>
+        </div>
+        <button class="modal-close" onclick="SCHED.closeSubstituteModal()"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div class="bench-controls-bar" style="margin-top:12px;">
+        <div class="bench-ctrl-group" style="flex:1; min-width:200px;">
+          <label for="subTeacherSelect">อาจารย์ที่แจ้งลา / ติดราชการ</label>
+          <select id="subTeacherSelect" class="bench-input" onchange="SCHED.findSubstituteTeachers()"></select>
+        </div>
+        <div class="bench-ctrl-group">
+          <label for="subDaySelect">วันที่ลา</label>
+          <select id="subDaySelect" class="bench-input" onchange="SCHED.findSubstituteTeachers()">
+            <option value="วันจันทร์">วันจันทร์</option>
+            <option value="วันอังคาร" selected>วันอังคาร</option>
+            <option value="วันพุธ">วันพุธ</option>
+            <option value="วันพฤหัสบดี">วันพฤหัสบดี</option>
+            <option value="วันศุกร์">วันศุกร์</option>
+          </select>
+        </div>
+        <div class="bench-ctrl-group">
+          <label for="subRangeSelect">ช่วงเวลา</label>
+          <select id="subRangeSelect" class="bench-input" onchange="SCHED.findSubstituteTeachers()">
+            <option value="morning">เช้า (คาบ 1–4)</option>
+            <option value="afternoon">บ่าย (คาบ 5–8)</option>
+            <option value="full">ทั้งวัน (คาบ 1–10)</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="SCHED.findSubstituteTeachers()">
+          <i class="fas fa-magnifying-glass"></i> ค้นหาครูสอนแทน
+        </button>
+      </div>
+
+      <div id="subResultsContainer" class="sub-results-list"></div>
+
+      <div class="modal-footer" style="margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="SCHED.closeSubstituteModal()">ปิด</button>
       </div>
     </div>
   </div>

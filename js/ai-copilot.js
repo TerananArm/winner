@@ -725,10 +725,11 @@ const AI_COPILOT = (() => {
         <!-- Quick Action Chips -->
         <div class="copilot-chips-wrap">
           <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('จัดตารางสอนให้หน่อย')">⚡ จัดตารางสอนให้หน่อย</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าอาจารย์ T01 ลาวันอังคารเช้า ลองจัดให้ดูหน่อย')">🧪 ทดลอง What-If ครูลา</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('เปิด Heatmap การใช้ห้อง')">🔥 Heatmap ห้อง/ครู</div>
+          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('หาครูสอนแทน')">👩‍🏫 หาครูสอนแทน</div>
           <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ตรวจสอบข้อขัดแย้งและวิธีแก้')">🔍 ตรวจสอบข้อขัดแย้ง & วิธีแก้</div>
           <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('วิเคราะห์ตารางสอนสรุปผู้บริหาร')">📊 วิเคราะห์ตารางสอน</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ถ้าครูภาระสอนน้อยไปหรือเกินเพดานควรแก้อย่างไร')">💡 วิธีแก้ภาระครู</div>
-          <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('ครูคนไหนสอนเยอะที่สุด')">👨‍🏫 สถิติชั่วโมงครู</div>
           <div class="copilot-chip" onclick="AI_COPILOT.sendQuickPrompt('พิมพ์ตารางสอน')">🖨️ พิมพ์ตาราง</div>
         </div>
 
@@ -904,11 +905,128 @@ const AI_COPILOT = (() => {
     }
   }
 
+  async function applyWhatIfFromChat(btnEl) {
+    if (typeof SCHED === 'undefined' || typeof SCHED.applyPendingWhatIfSchedule !== 'function') {
+      return;
+    }
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังบันทึกลงฐานข้อมูล...';
+    }
+    const res = await SCHED.applyPendingWhatIfSchedule();
+    if (res && res.ok) {
+      if (btnEl) {
+        btnEl.innerHTML = '<i class="fas fa-check-circle"></i> ยืนยันและบันทึกแล้ว';
+        btnEl.style.background = '#059669';
+      }
+      appendMessage('assistant', `<p style="color:#34d399; font-weight:700;"><i class="fas fa-check-circle"></i> ยืนยันใช้ตารางจำลอง <strong>${escapeHtml(res.label)}</strong> และบันทึกลงฐานข้อมูลเรียบร้อยแล้วครับ (${res.count} คาบ)</p>`, false);
+    } else if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = '<i class="fas fa-check"></i> ยืนยันใช้ตารางนี้';
+    }
+  }
+
   /**
    * Process Natural Language Commands & Groq LLM Inquiries
    */
   async function processCommand(rawText) {
     const text = rawText.trim().toLowerCase();
+
+    // ─────────────────────────────────────────────────────────
+    // 0A. สั่งยืนยันใช้ตารางจำลอง What-If / เปิด Heatmap / หาครูสอนแทน
+    // ─────────────────────────────────────────────────────────
+    if (/ยืนยันใช้ตารางนี้|ใช้ตารางจำลอง|apply\s*what-?if/i.test(rawText)) {
+      if (typeof SCHED === 'undefined' || typeof SCHED.applyPendingWhatIfSchedule !== 'function') {
+        return `<p>กรุณาเปิดหน้า <strong>ตารางสอน (schedule.html)</strong> ก่อนเพื่อยืนยันตารางจำลองครับ</p>`;
+      }
+      const res = await SCHED.applyPendingWhatIfSchedule();
+      if (res && res.ok) {
+        return `<p style="color:#34d399; font-weight:700;"><i class="fas fa-check-circle"></i> ยืนยันใช้ตาราง <strong>${escapeHtml(res.label)}</strong> และบันทึกลง Supabase เรียบร้อยแล้ว (${res.count} คาบ)</p>`;
+      }
+      return `<p style="color:#f59e0b;">${escapeHtml(res?.error || 'ยังไม่มีตารางจำลองที่รอการยืนยันครับ ลองสั่งจำลอง What-If ก่อนนะครับ')}</p>`;
+    }
+
+    if (/heatmap|ความหนาแน่น.*ห้อง|ห้องว่าง.*สอบ|ซ่อมเสริม/i.test(rawText)) {
+      if (typeof SCHED !== 'undefined' && typeof SCHED.openHeatmapModal === 'function') {
+        setTimeout(() => SCHED.openHeatmapModal(), 120);
+        return `<p>🔥 เปิดหน้าต่าง <strong>Heatmap การใช้ห้องและภาระงานครูรายวัน</strong> จากข้อมูลจริงให้เรียบร้อยแล้วครับ</p>`;
+      }
+      return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อดู Heatmap การใช้ห้องและภาระงานครูครับ</p>`;
+    }
+
+    if (/หาครูสอนแทน|ครูสอนแทน|แจ้งลา.*แทน/i.test(rawText) && !/ถ้า|ลองจัด|จำลอง/i.test(rawText)) {
+      if (typeof SCHED !== 'undefined' && typeof SCHED.openSubstituteModal === 'function') {
+        setTimeout(() => SCHED.openSubstituteModal(), 120);
+        return `<p>👩‍🏫 เปิดหน้าต่าง <strong>แจ้งลา & หาครูสอนแทนอัตโนมัติ (Smart Substitute Finder)</strong> ให้เรียบร้อยแล้วครับ</p>`;
+      }
+      return `<p>กรุณาไปที่หน้า <strong>ตารางสอน (schedule.html)</strong> เพื่อใช้งานระบบหาครูสอนแทนอัตโนมัติครับ</p>`;
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // 0B. What-If Simulation ผ่านแชต/เสียง ("ถ้าอาจารย์ A ลาวันอังคารเช้า ลองจัดให้ดูหน่อย")
+    // ─────────────────────────────────────────────────────────
+    const isWhatIfLeave = /(ถ้า|สมมติ|จำลอง|ลองจัด|what-?if).*?(อาจารย์|ครู)\s*([^\s]+).*?(ลา|ไม่ว่าง|ติดธุระ)/i.test(rawText) ||
+                          /(อาจารย์|ครู)\s*([^\s]+).*?(ลา|ไม่ว่าง).*?(ลองจัด|จำลอง|ดูหน่อย)/i.test(rawText);
+    const isWhatIfRoom = /(ถ้า|สมมติ|จำลอง|ลองจัด).*?(ปิดห้อง|งดใช้ห้อง|ห้อง)\s*([A-Za-z0-9\-_]+).*?(ปิด|ซ่อม|ลองจัด|จำลอง)/i.test(rawText);
+
+    if (isWhatIfLeave || isWhatIfRoom) {
+      if (typeof SCHED === 'undefined' || typeof SCHED.simulateWhatIfFromChat !== 'function') {
+        return `
+          <p>🧪 ฟีเจอร์จำลองตาราง <strong>What-If</strong> ทำงานบนหน้าตารางสอนครับ</p>
+          <div class="copilot-action-card">
+            <button class="copilot-action-btn" onclick="window.location.href='schedule.html'">
+              <i class="fas fa-arrow-right"></i> ไปหน้าตารางสอนเพื่อจำลอง What-If
+            </button>
+          </div>
+        `;
+      }
+
+      let simOpts = {};
+      if (isWhatIfRoom) {
+        const rmMatch = rawText.match(/(?:ปิดห้อง|งดใช้ห้อง|ห้อง)\s*([A-Za-z0-9\-_]+)/i);
+        simOpts = { type: 'room_closed', roomQuery: rmMatch ? rmMatch[1] : '' };
+      } else {
+        const tMatch = rawText.match(/(?:อาจารย์|ครู)\s*([A-Za-z0-9ก-๙\-_.]+?)(?=\s*(?:ลา|ไม่ว่าง|ติดธุระ|วัน|$))/i);
+        let day = 'วันอังคาร';
+        if (/จันทร์/.test(rawText)) day = 'วันจันทร์';
+        else if (/อังคาร/.test(rawText)) day = 'วันอังคาร';
+        else if (/พุธ/.test(rawText)) day = 'วันพุธ';
+        else if (/พฤหัส/.test(rawText)) day = 'วันพฤหัสบดี';
+        else if (/ศุกร์/.test(rawText)) day = 'วันศุกร์';
+
+        let range = 'morning';
+        if (/บ่าย/.test(rawText)) range = 'afternoon';
+        else if (/ทั้งวัน/.test(rawText)) range = 'full';
+
+        simOpts = {
+          type: 'teacher_unavail',
+          teacherQuery: tMatch ? tMatch[1] : '',
+          day,
+          range
+        };
+      }
+
+      const simRes = await SCHED.simulateWhatIfFromChat(simOpts);
+      if (!simRes || !simRes.ok) {
+        return `<p style="color:#f59e0b;"><i class="fas fa-triangle-exclamation"></i> ${escapeHtml(simRes?.error || 'ไม่สามารถจำลองตารางได้ครับ')}</p>`;
+      }
+
+      return `
+        <p>🧪 <strong>จำลองตาราง What-If เสร็จแล้ว (ยังไม่แก้ฐานข้อมูลจริง):</strong></p>
+        <div class="copilot-action-card">
+          <div class="card-title"><i class="fas fa-sliders"></i> ${escapeHtml(simRes.label)}</div>
+          <ul style="margin:6px 0; padding-left:18px; font-size:12px;">
+            <li>คาบที่ติดเงื่อนไขเดิม → หลังปรับ: <strong>${simRes.affectedBefore} → ${simRes.remainingInBlocked} คาบ</strong></li>
+            <li>Hard Conflict หลังจัดใหม่: <strong>${simRes.hardConflicts} จุด</strong> · Overload: <strong>${simRes.overloadConflicts} คน</strong></li>
+            <li>คาบที่ระบบย้าย/ปรับใหม่: <strong>${simRes.movedOrChanged} / ${simRes.totalBase} (${simRes.pctChanged.toFixed(1)}%)</strong></li>
+            <li>ใช้เวลาคำนวณจริง: <strong>${simRes.timeMs.toFixed(1)} ms</strong> · Hash: <code>${simRes.hash}</code></li>
+          </ul>
+          <button class="copilot-action-btn" onclick="AI_COPILOT.applyWhatIfFromChat(this)">
+            <i class="fas fa-check"></i> ยืนยันใช้ตารางนี้ (บันทึกลงฐานข้อมูล)
+          </button>
+        </div>
+      `;
+    }
 
     // ─────────────────────────────────────────────────────────
     // 0. สั่งพาไปหน้าต่างๆ ในระบบ (Page Navigation & Deep Linking)
@@ -1364,6 +1482,7 @@ const AI_COPILOT = (() => {
     callGeminiLLM,
     callSelectedLLM,
     onModelChange,
+    applyWhatIfFromChat,
     speakText,
     speakThisMessage,
     stopSpeaking,
