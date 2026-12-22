@@ -114,6 +114,124 @@ function translateErrorMessage(msg) {
   return text;
 }
 
+function getErrorFixTip(title = '', message = '', type = 'error') {
+  const raw = `${title || ''} ${message || ''}`.toLowerCase();
+
+  // Duplicate key / already exists
+  if (/23505|duplicate key|unique constraint|ถูกใช้งานแล้ว|มีอยู่ในระบบแล้ว|บันทึกซ้ำ|ไปแล้ว/.test(raw)) {
+    if (/อาจารย์|teacher/.test(raw)) return 'เปลี่ยนรหัสอาจารย์ใหม่ หรือแก้ไขรายการเดิมแทน';
+    if (/ห้อง|room/.test(raw)) return 'เปลี่ยนรหัสห้องเรียนใหม่ หรือแก้ไขรายการเดิมแทน';
+    if (/วิชา|subject/.test(raw)) return 'เปลี่ยนรหัสวิชาใหม่ หรือแก้ไขรายการเดิมแทน';
+    if (/กลุ่มเรียน|student_groups|group/.test(raw)) return 'เปลี่ยนรหัสกลุ่มเรียนใหม่ หรือแก้ไขรายการเดิมแทน';
+    if (/นักเรียน|student/.test(raw)) return 'เปลี่ยนรหัสนักเรียนใหม่ หรือตรวจสอบรายการเดิม';
+    if (/ลงทะเบียน|registration|ภาระงาน|teaching_load/.test(raw)) return 'เลือกรายการอื่น หรือแก้ไขรายการเดิมที่มีอยู่แล้ว';
+    return 'เปลี่ยนรหัสไม่ให้ซ้ำ หรือแก้ไขรายการเดิมแทน';
+  }
+
+  // Foreign key: still referenced (cannot delete)
+  if (/is still referenced|update or delete on table|ลบล้มเหลว|ลบ.*ไม่ได้|ถูกใช้งานอยู่/.test(raw)) {
+    return 'ลบข้อมูลที่อ้างอิงในตารางสอน/ลงทะเบียน/ภาระงานก่อน แล้วจึงลบซ้ำ';
+  }
+
+  // Foreign key: missing parent
+  if (/23503|foreign key/.test(raw)) {
+    if (/teacher_id|อาจารย์/.test(raw)) return 'เพิ่มข้อมูลอาจารย์รหัสนี้ก่อน แล้วลองบันทึกใหม่';
+    if (/subject_id|วิชา/.test(raw)) return 'เพิ่มข้อมูลรายวิชารหัสนี้ก่อน แล้วลองบันทึกใหม่';
+    if (/group_id|กลุ่มเรียน/.test(raw)) return 'เพิ่มข้อมูลกลุ่มเรียนรหัสนี้ก่อน แล้วลองบันทึกใหม่';
+    if (/room_id|ห้องเรียน/.test(raw)) return 'เพิ่มข้อมูลห้องเรียนรหัสนี้ก่อน แล้วลองบันทึกใหม่';
+    return 'ตรวจสอบว่าข้อมูลหลักที่อ้างอิงถูกเพิ่มไว้ในระบบแล้ว';
+  }
+
+  // Missing required fields
+  if (/23502|not-null|กรุณากรอก|โปรดเลือก|เลือกทั้ง|เว้นว่าง|ครบถ้วน|กรุณาเลือก/.test(raw)) {
+    return 'กรอกช่องที่มีเครื่องหมาย * หรือเลือกตัวเลือกให้ครบทุกช่อง';
+  }
+
+  // Login / Password mismatch
+  if (/รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน/.test(raw)) {
+    return 'พิมพ์รหัสผ่านทั้งสองช่องให้ตรงกันทุกตัวอักษร';
+  }
+  if (/เข้าสู่ระบบ|สมัครสมาชิก|ไม่พบผู้ใช้|รหัสผ่านไม่ถูกต้อง/.test(raw)) {
+    return 'ตรวจสอบชื่อผู้ใช้/รหัสประจำตัวและรหัสผ่าน แล้วลองใหม่';
+  }
+
+  // Auth / Permission / RLS / Session expired
+  if (/jwt|token|permission denied|row-level security|\brls\b|unauthorized|forbidden|\b401\b|\b403\b|ไม่มีสิทธิ์|หมดเวลา/.test(raw)) {
+    return 'ออกจากระบบแล้วเข้าสู่ระบบใหม่ หรือใช้บัญชี Admin';
+  }
+
+  // XLSX library missing
+  if (/ไม่พบไลบรารี|xlsx is not defined|ไลบรารี xlsx/.test(raw)) {
+    return 'เช็กอินเทอร์เน็ตแล้วกด Ctrl+Shift+R เพื่อโหลดไลบรารีใหม่';
+  }
+
+  // Excel column / format / empty file
+  if (/ไม่พบคอลัมน์|รูปแบบข้อมูลไม่ถูกต้อง|ไม่พบข้อมูลที่ถูกต้อง/.test(raw)) {
+    return 'ดาวน์โหลดไฟล์แม่แบบของระบบ แล้วคัดลอกข้อมูลใส่ให้ตรงหัวตาราง';
+  }
+  if (/ไม่พบข้อมูลในไฟล์/.test(raw)) {
+    return 'เปิดไฟล์ Excel ตรวจว่ามีข้อมูลใต้หัวตารางและบันทึกเป็น .xlsx';
+  }
+  if (/ไม่มีข้อมูล/.test(raw)) {
+    return 'เพิ่มหรือนำเข้าข้อมูลอย่างน้อย 1 รายการก่อนดำเนินการ';
+  }
+
+  // File read / corrupt Excel
+  if (/corrupted zip|end of central directory|unsupported file|อ่านไฟล์|เปิดไม่ได้|นำเข้า/.test(raw)) {
+    return 'บันทึกไฟล์ใหม่เป็นนามสกุล .xlsx หรือใช้ไฟล์แม่แบบของระบบ';
+  }
+
+  // Invalid data format / range check
+  if (/22p02|invalid input syntax|23514|check constraint|รูปแบบ|เกินขอบเขต/.test(raw)) {
+    return 'ตรวจช่องตัวเลขไม่ให้มีตัวอักษรปน และใส่ค่าให้อยู่ในช่วงที่กำหนด';
+  }
+
+  // Network / Connection / Timeout
+  if (/failed to fetch|networkerror|load failed|err_network|err_internet|timed?\s*out|aborterror|connection|เชื่อมต่อ|เน็ตสะดุด/.test(raw)) {
+    return 'เช็กการเชื่อมต่ออินเทอร์เน็ต รอสักครู่แล้วกดลองใหม่อีกครั้ง';
+  }
+
+  // Rate limit / Quota
+  if (/429|too many requests|rate\s*limit|quota|exceeded|ถี่เกินไป|โควตา/.test(raw)) {
+    return 'รอประมาณ 1 นาที แล้วค่อยกดลองใหม่อีกครั้ง';
+  }
+
+  // Server 5xx
+  if (/\b(500|502|503|504)\b|internal server error|bad gateway|service unavailable|ระบบปลายทาง/.test(raw)) {
+    return 'รอสักครู่แล้วรีเฟรชหน้าเว็บ (F5) เพื่อลองใหม่';
+  }
+
+  // Schema mismatch
+  if (/pgrst|could not find the|does not exist|schema cache|โครงสร้างฐานข้อมูล/.test(raw)) {
+    return 'ตรวจสอบตาราง/คอลัมน์ใน Supabase ให้ตรงกับ schema ล่าสุด';
+  }
+
+  // Microphone / Browser support
+  if (/ไมโครโฟน|รองรับไมค์|speech|เบราว์เซอร์ไม่รองรับ/.test(raw)) {
+    return 'เปลี่ยนไปใช้ Google Chrome/Edge และอนุญาตสิทธิ์ไมโครโฟน';
+  }
+
+  // Timetable / Schedule conflicts
+  if (/ชน|ขัดแย้ง|ไม่พบคาบ|คาบว่าง|จัดตาราง|สลับ/.test(raw)) {
+    return 'ตรวจสอบชั่วโมงว่างครู/ห้อง หรือเพิ่มห้องเรียนแล้วจัดตารางใหม่';
+  }
+
+  // Export / Print
+  if (/พิมพ์|print|ส่งออก|export/.test(raw)) {
+    return 'อนุญาต Pop-up ในเบราว์เซอร์ หรือกดรีเฟรชแล้วลองใหม่อีกครั้ง';
+  }
+
+  // JSON / partial load / runtime
+  if (/unexpected token|json|cannot read propert|is not a function|is not defined|undefined|ยังไม่พร้อมใช้งาน/.test(raw)) {
+    return 'กด Ctrl+Shift+R เพื่อรีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้ง';
+  }
+
+  return type === 'warning'
+    ? 'ตรวจสอบข้อมูลที่เลือกให้ถูกต้องแล้วลองใหม่อีกครั้ง'
+    : 'รีเฟรชหน้าเว็บ (F5) หรือตรวจสอบข้อมูลแล้วลองใหม่อีกครั้ง';
+}
+window.getErrorFixTip = getErrorFixTip;
+
 function showToast(type = 'info', title = '', message = '') {
   let container = document.getElementById('toastContainer');
   if (!container) {
@@ -130,20 +248,22 @@ function showToast(type = 'info', title = '', message = '') {
   };
 
   const finalTitle = title || (type === 'error' ? 'ทำรายการไม่สำเร็จ' : (type === 'warning' ? 'แจ้งเตือน' : ''));
-  const finalMsg = (type === 'error' || type === 'warning')
+  const isIssue = (type === 'error' || type === 'warning');
+  const finalMsg = isIssue
     ? translateErrorMessage(message || (type === 'error' ? 'ระบบไม่สามารถทำรายการนี้ได้ในขณะนี้ ลองตรวจสอบข้อมูลแล้วลองใหม่อีกครั้งนะครับ' : ''))
     : message;
+  const fixTip = isIssue ? getErrorFixTip(title, message, type) : '';
   const toast = document.createElement('div');
-  const toneClass = (type === 'warning' || type === 'error') ? 'toast-error' : (type === 'success' ? 'toast-success' : 'toast-info');
+  const toneClass = isIssue ? 'toast-error' : (type === 'success' ? 'toast-success' : 'toast-info');
   toast.className = `toast ${toneClass}`;
   toast.title = 'คลิกเพื่อปิดการแจ้งเตือน';
-  let dismissTimer = null, remaining = 3600, startedAt = Date.now(), dismissed = false;
+  let dismissTimer = null, remaining = isIssue ? 5200 : 3600, startedAt = Date.now(), dismissed = false;
   const dismiss = () => { if (dismissed) return; dismissed = true; clearTimeout(dismissTimer); toast.classList.add('out'); setTimeout(() => toast.remove(), 280); };
   const startTimer = () => { startedAt = Date.now(); dismissTimer = setTimeout(dismiss, remaining); };
   toast.onclick = dismiss;
   toast.addEventListener('mouseenter', () => { clearTimeout(dismissTimer); remaining = Math.max(0, remaining - (Date.now() - startedAt)); });
   toast.addEventListener('mouseleave', () => { if (!dismissed) startTimer(); });
-  toast.innerHTML = `<i class="toast-icon ${icons[type] || icons.info}"></i><div class="toast-body"><div class="toast-title">${finalTitle}</div>${finalMsg ? `<div class="toast-msg">${finalMsg}</div>` : ''}</div>`;
+  toast.innerHTML = `<i class="toast-icon ${icons[type] || icons.info}"></i><div class="toast-body"><div class="toast-title">${finalTitle}</div>${finalMsg ? `<div class="toast-msg">${finalMsg}</div>` : ''}${fixTip ? `<div class="toast-fix"><i class="fas fa-lightbulb"></i> <span><b>วิธีแก้:</b> ${escapeHtml(fixTip)}</span></div>` : ''}</div>`;
   container.appendChild(toast);
   startTimer();
 }
