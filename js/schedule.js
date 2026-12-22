@@ -741,22 +741,23 @@ const SCHED = (() => {
         `;
       }
 
-      // Periods 1 to 4 (Morning: 08:00 - 12:00)
+      // Periods 1 to 4 (Morning: 08:00 - 12:00) — guarantee exact 4 column units per row
       const isAdmin = (window.AUTH && window.AUTH.getUser && window.AUTH.getUser().role === 'admin');
       const isReadOnly = !isAdmin;
+      const daySlots = schedules.filter(s => s.day === day || s.day === dayShort);
       let p = 1;
       while (p <= 4) {
-        const slot = schedules.find(s => (s.day === day || s.day === dayShort) && s.period_start === p);
-        if (slot) {
-          const span = Math.min((slot.period_end - slot.period_start + 1), (5 - p));
+        const startingHere = daySlots.filter(s => s.period_start === p);
+        if (startingHere.length > 0) {
+          // Prefer smallest span first so overlapping single-period slots remain visible, or first slot
+          const slot = startingHere.sort((a, b) => (a.period_end - a.period_start) - (b.period_end - b.period_start))[0];
+          const rawSpan = Math.max(1, slot.period_end - slot.period_start + 1);
+          const span = Math.min(rawSpan, 5 - p);
           html += renderSlotCell(slot, span);
           p += span;
         } else {
-          const coveredBy = schedules.find(s => (s.day === day || s.day === dayShort) && s.period_start < p && s.period_end >= p);
-          if (!coveredBy) {
-            const emptyAttrs = isReadOnly ? '' : `ondragover="SCHED.handleDragOver(event, '${day}', ${p})" ondragleave="SCHED.handleDragLeave(event)" ondrop="SCHED.handleDrop(event, '${day}', ${p})" onclick="SCHED.quickAdd('${day}', ${p})"`;
-            html += `<td class="empty-slot" data-day="${day}" data-period="${p}" ${emptyAttrs}><span class="empty-add-hint">${isReadOnly ? '' : '<i class="fas fa-plus"></i>'}</span></td>`;
-          }
+          const emptyAttrs = isReadOnly ? '' : `ondragover="SCHED.handleDragOver(event, '${day}', ${p})" ondragleave="SCHED.handleDragLeave(event)" ondrop="SCHED.handleDrop(event, '${day}', ${p})" onclick="SCHED.quickAdd('${day}', ${p})"`;
+          html += `<td class="empty-slot" data-day="${day}" data-period="${p}" ${emptyAttrs}><span class="empty-add-hint">${isReadOnly ? '' : '<i class="fas fa-plus"></i>'}</span></td>`;
           p++;
         }
       }
@@ -770,20 +771,19 @@ const SCHED = (() => {
         `;
       }
 
-      // Periods 5 to 10 (Afternoon: 13:00 - 19:00)
+      // Periods 5 to 10 (Afternoon: 13:00 - 19:00) — guarantee exact 6 column units per row
       p = 5;
       while (p <= 10) {
-        const slot = schedules.find(s => (s.day === day || s.day === dayShort) && s.period_start === p);
-        if (slot) {
-          const span = Math.min((slot.period_end - slot.period_start + 1), (11 - p));
+        const startingHere = daySlots.filter(s => s.period_start === p);
+        if (startingHere.length > 0) {
+          const slot = startingHere.sort((a, b) => (a.period_end - a.period_start) - (b.period_end - b.period_start))[0];
+          const rawSpan = Math.max(1, slot.period_end - slot.period_start + 1);
+          const span = Math.min(rawSpan, 11 - p);
           html += renderSlotCell(slot, span);
           p += span;
         } else {
-          const coveredBy = schedules.find(s => (s.day === day || s.day === dayShort) && s.period_start < p && s.period_end >= p);
-          if (!coveredBy) {
-            const emptyAttrs = isReadOnly ? '' : `ondragover="SCHED.handleDragOver(event, '${day}', ${p})" ondragleave="SCHED.handleDragLeave(event)" ondrop="SCHED.handleDrop(event, '${day}', ${p})" onclick="SCHED.quickAdd('${day}', ${p})"`;
-            html += `<td class="empty-slot" data-day="${day}" data-period="${p}" ${emptyAttrs}><span class="empty-add-hint">${isReadOnly ? '' : '<i class="fas fa-plus"></i>'}</span></td>`;
-          }
+          const emptyAttrs = isReadOnly ? '' : `ondragover="SCHED.handleDragOver(event, '${day}', ${p})" ondragleave="SCHED.handleDragLeave(event)" ondrop="SCHED.handleDrop(event, '${day}', ${p})" onclick="SCHED.quickAdd('${day}', ${p})"`;
+          html += `<td class="empty-slot" data-day="${day}" data-period="${p}" ${emptyAttrs}><span class="empty-add-hint">${isReadOnly ? '' : '<i class="fas fa-plus"></i>'}</span></td>`;
           p++;
         }
       }
@@ -1772,6 +1772,21 @@ const SCHED = (() => {
       }
     }
 
+    function getCompactSlotRank(day, start, dur, groupIds, tentative) {
+      const end = start + dur - 1;
+      const isMorning = start <= 4;
+      const halfStart = isMorning ? 1 : 5;
+      if (start === halfStart) return 0; // ชิดคาบแรกของช่วง (08:00 หรือ 13:00)
+
+      const hasGroupAt = period =>
+        groupIds.some(gid => occupiedGroup.has(`${day}_${period}_${gid}`)) ||
+        (tentative || []).some(t => t.day === day && period >= t.start && period <= t.end);
+
+      if (hasGroupAt(start - 1)) return 0; // ต่อชิดกับคาบก่อนหน้าทันที
+      if (hasGroupAt(end + 1)) return 1;   // ต่อชิดกับคาบถัดไป
+      return 2 + (start - halfStart) * 0.1; // ยิ่งใกล้คาบแรกของช่วงยิ่งดีกว่า
+    }
+
     // วางรายวิชาทั้งหมดด้วย CSP กลางวัน ล็อกครูคนเดียวต่อรายวิชา (Single Teacher per Subject-Group)
     for (let cIdx = 0; cIdx < courseOfferings.length; cIdx++) {
       if (_cancelCalculationRequested) return;
@@ -1811,11 +1826,16 @@ const SCHED = (() => {
             if (s.isMorning && (s.start + dur - 1) > 4) return false;
             if (!s.isMorning && (s.start + dur - 1) > 8) return false;
             return true;
-          }).map(s => ({ ...s, rnd: rng() }))
+          }).map(s => ({
+            ...s,
+            compact: getCompactSlotRank(s.day, s.start, dur, course.groupIds, tentative),
+            rnd: rng()
+          }))
             .sort((a, b) => {
               const uA = usedDays.has(a.day) ? 1 : 0;
               const uB = usedDays.has(b.day) ? 1 : 0;
               if (uA !== uB) return uA - uB;
+              if (a.compact !== b.compact) return a.compact - b.compact;
               return a.rnd - b.rnd;
             });
 
@@ -1884,11 +1904,16 @@ const SCHED = (() => {
               if (s.isMorning && (s.start + dur - 1) > 4) return false;
               if (!s.isMorning && (s.start + dur - 1) > 8) return false;
               return true;
-            }).map(s => ({ ...s, rnd: rng() }))
+            }).map(s => ({
+              ...s,
+              compact: getCompactSlotRank(s.day, s.start, dur, course.groupIds, tentative),
+              rnd: rng()
+            }))
               .sort((a, b) => {
                 const uA = usedDays.has(a.day) ? 1 : 0;
                 const uB = usedDays.has(b.day) ? 1 : 0;
                 if (uA !== uB) return uA - uB;
+                if (a.compact !== b.compact) return a.compact - b.compact;
                 return a.rnd - b.rnd;
               });
 
@@ -1985,10 +2010,18 @@ const SCHED = (() => {
         }
       }
 
-      // หักคะแนน Idle Gap ในวันเดียวกัน (-1,000 ต่อช่องว่าง)
+      // หักคะแนน Idle Gap ในวันเดียวกัน (-1,000 ต่อช่องว่าง) และคาบแรกช่วงเช้า/บ่ายที่เว้นว่าง (-1,500)
       groupDayMap.forEach(periods => {
-        if (periods.length <= 1) return;
+        if (periods.length === 0) return;
         const sorted = [...new Set(periods)].sort((a, b) => a - b);
+        const morning = sorted.filter(p => p >= 1 && p <= 4);
+        const afternoon = sorted.filter(p => p >= 5 && p <= 8);
+        if (morning.length > 0 && morning[0] > 1) {
+          gapPenalties += 1500 * (morning[0] - 1);
+        }
+        if (afternoon.length > 0 && afternoon[0] > 5) {
+          gapPenalties += 1500 * (afternoon[0] - 5);
+        }
         for (let idx = 0; idx < sorted.length - 1; idx++) {
           const diff = sorted[idx + 1] - sorted[idx];
           if (diff > 1 && sorted[idx] !== 4) { // เว้นพักกลางวันคาบ 5
@@ -2367,6 +2400,40 @@ const SCHED = (() => {
       }
 
       if (!repairedAny) break;
+    }
+
+    // ── Phase 4.5: Left-Compaction Pass (บีบคาบเรียนให้ชิดคาบ 1 (08:00) และคาบ 5 (13:00) ลดช่องว่าง) ──
+    for (let compactPass = 0; compactPass < 5; compactPass++) {
+      let compacted = false;
+      const sortedForCompact = [...placedSchedules].sort((a, b) => a.period_start - b.period_start);
+      for (const s of sortedForCompact) {
+        if (s.subject_id === 'HOMEROOM') continue;
+        const dur = s.period_end - s.period_start + 1;
+        const isMorning = s.period_start <= 4;
+        const minStart = isMorning ? 1 : 5;
+        if (s.period_start <= minStart) continue;
+
+        const gIds = s.groupIds || [s.group_id];
+        removePlacement(s.day, s.period_start, s.period_end, s.teacher_id, s.room_id, gIds);
+        let movedEarlier = false;
+        for (let candStart = minStart; candStart < s.period_start; candStart++) {
+          const candEnd = candStart + dur - 1;
+          if (isMorning && candEnd > 4) break;
+          if (!isMorning && candEnd > 8) break;
+          if (checkSlotFeasible(s.day, candStart, candEnd, s.teacher_id, s.room_id, gIds, false)) {
+            s.period_start = candStart;
+            s.period_end = candEnd;
+            commitPlacement(s.day, candStart, candEnd, s.teacher_id, s.room_id, gIds);
+            movedEarlier = true;
+            compacted = true;
+            break;
+          }
+        }
+        if (!movedEarlier) {
+          commitPlacement(s.day, s.period_start, s.period_end, s.teacher_id, s.room_id, gIds);
+        }
+      }
+      if (!compacted) break;
     }
 
     // สร้างตารางบันทึกขั้นสุดท้าย (รวมกลุ่มเรียนคู่ขนาน)
