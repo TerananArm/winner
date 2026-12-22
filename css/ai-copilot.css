@@ -1180,12 +1180,11 @@
 }
 .ai-copilot-meta-row .ai-usage-ring-wrap,
 .ai-copilot-meta-row .ai-usage-ring {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
 }
 .ai-copilot-meta-row .ai-usage-ring-pct {
-  font-size: 9px;
-  font-weight: 700;
+  display: none;
 }
 .ai-copilot-meta-row .ai-usage-info {
   display: none;
